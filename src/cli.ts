@@ -2,13 +2,17 @@ import { readFileSync } from 'node:fs';
 import { parseArgs, type ParseArgsOptionsConfig } from 'node:util';
 import { commands, findCommand, type Command } from './commands/index.js';
 import { PenError, UsageError } from './errors.js';
+import { logEvent, setInvocation } from './log.js';
+import { redact, setVerbose } from './run.js';
 
 const globalOptions = {
+  verbose: { type: 'boolean' },
   help: { type: 'boolean', short: 'h' },
   version: { type: 'boolean' },
 } satisfies ParseArgsOptionsConfig;
 
 const globalHelp: [string, string][] = [
+  ['--verbose', 'show each docker, git and devcontainer command pen runs, and its output'],
   ['-h, --help', 'show help (also `pen <command> --help`)'],
   ['--version', "show pen's version"],
 ];
@@ -64,6 +68,7 @@ function parse(args: string[], options: ParseArgsOptionsConfig) {
 async function dispatch(argv: string[]): Promise<number> {
   const { before, name, rest } = splitCommand(argv);
   const leading = parse(before, globalOptions).values;
+  if (leading.verbose) setVerbose(true);
 
   if (leading.version) {
     process.stdout.write(version() + '\n');
@@ -86,6 +91,7 @@ async function dispatch(argv: string[]): Promise<number> {
 
   const parsed = parse(rest, { ...globalOptions, ...command.options });
   const values = parsed.values as Record<string, string | boolean | undefined>;
+  if (values.verbose) setVerbose(true);
   if (leading.help || values.help) {
     process.stdout.write(commandHelpText(command));
     return 0;
@@ -109,17 +115,20 @@ async function dispatch(argv: string[]): Promise<number> {
 
 /** Runs `pen` with the given arguments and returns the exit code. */
 export async function main(argv: string[]): Promise<number> {
+  setInvocation(argv);
   try {
     return await dispatch(argv);
   } catch (error) {
     if (error instanceof PenError) {
-      process.stderr.write(`pen: ${error.message}\n`);
-      if (error.hint) process.stderr.write(`${error.hint}\n`);
+      process.stderr.write(redact(`pen: ${error.message}\n`));
+      if (error.hint) process.stderr.write(redact(`${error.hint}\n`));
+      if (!(error instanceof UsageError)) logEvent(`error: ${error.message}`);
       return error.exitCode;
     }
     const message = error instanceof Error ? (error.stack ?? error.message) : String(error);
-    process.stderr.write(`pen: unexpected error: ${message}\n`);
-    process.stderr.write('This is a bug in pen. Rerun with --verbose to see more.\n');
+    process.stderr.write(redact(`pen: unexpected error: ${message}\n`));
+    process.stderr.write('This is a bug in pen. Please report it with the output above.\n');
+    logEvent(`error: ${error instanceof Error ? error.message : String(error)}`);
     return 1;
   }
 }
