@@ -174,6 +174,8 @@ Updates the Claude Code and `gh` that pens use. This also happens on its own, at
 ```
 
 - **Container:** built by the official devcontainer CLI from the repo's config. That covers an image or Dockerfile, add-ons ("features"), Docker Compose services and setup commands.
+  - `pen` builds the image first, to find the user's home folder for the mounts, and labels it `pen.name=<name>`. It then starts the container from a generated copy of the repo's config that points at that image.
+  - With Compose, each pen is its own Compose project (`pen-<name>`), so pens of one repo don't share services like a database. A generated Compose file, layered on the repo's, labels every service, volume and network of the project.
 - **Claude:**
   - Runs with no permission prompts: `--dangerously-skip-permissions`, plus the documented setting `skipDangerousModePermissionPrompt`, passed on the command line.
   - `CLAUDE_CONFIG_DIR` points to `~/.claude`, so all of Claude's state, `.claude.json` included, stays in the pen's folder.
@@ -210,8 +212,10 @@ Updates the Claude Code and `gh` that pens use. This also happens on its own, at
 ~/.local/state/pen/
   pen.log                 what pen changed (see "Output and logs")
   builds/<name>.log       latest build and setup output                     kept until --purge
+  builds/<name>/          the generated config the container starts from     deleted by pen rm
 Docker:
   the pen's containers and image (labelled pen.name=<name>)                 deleted by pen rm
+  with Compose, also its services' volumes and networks (labelled the same)
   volume pen-tools: Claude Code and gh, shared by all pens
 ```
 

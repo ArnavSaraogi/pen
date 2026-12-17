@@ -7,18 +7,25 @@ import { run, RunError } from './run.js';
  * Environment for git to use the GitHub token without saving it anywhere:
  * a credential helper, set through environment variables, that reads the
  * token from GH_TOKEN. The empty helper first drops any helpers from your
- * own git config. Used on the machine and inside pens alike.
+ * own git config. Used on the machine and inside pens alike. `extraConfig`
+ * adds more settings the same way.
  */
-export function gitAuthEnv(token?: string): Record<string, string> {
-  return {
-    GIT_CONFIG_COUNT: '2',
-    GIT_CONFIG_KEY_0: 'credential.https://github.com.helper',
-    GIT_CONFIG_VALUE_0: '',
-    GIT_CONFIG_KEY_1: 'credential.https://github.com.helper',
-    GIT_CONFIG_VALUE_1: '!f() { test "$1" = get && echo username=x-access-token && echo "password=$GH_TOKEN"; }; f',
-    GIT_TERMINAL_PROMPT: '0',
-    ...(token === undefined ? {} : { GH_TOKEN: token }),
-  };
+export function gitAuthEnv(token?: string, extraConfig: [string, string][] = []): Record<string, string> {
+  const config: [string, string][] = [
+    ['credential.https://github.com.helper', ''],
+    [
+      'credential.https://github.com.helper',
+      '!f() { test "$1" = get && echo username=x-access-token && echo "password=$GH_TOKEN"; }; f',
+    ],
+    ...extraConfig,
+  ];
+  const env: Record<string, string> = { GIT_CONFIG_COUNT: String(config.length), GIT_TERMINAL_PROMPT: '0' };
+  config.forEach(([key, value], index) => {
+    env[`GIT_CONFIG_KEY_${index}`] = key;
+    env[`GIT_CONFIG_VALUE_${index}`] = value;
+  });
+  if (token !== undefined) env.GH_TOKEN = token;
+  return env;
 }
 
 export function repoUrl(repo: string): string {
