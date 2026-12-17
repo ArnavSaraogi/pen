@@ -1,0 +1,26 @@
+import type { ParseArgsOptionsConfig } from 'node:util';
+
+export interface CommandArgs {
+  positionals: string[];
+  values: Record<string, string | boolean | undefined>;
+}
+
+export interface Command {
+  name: string;
+  /** Shown in help, after `pen `. */
+  usage: string;
+  summary: string;
+  /** Lines shown by `pen <command> --help`, after the usage. */
+  details?: string[];
+  options?: ParseArgsOptionsConfig;
+  /** How many positional arguments the command takes. */
+  positionals: { min: number; max: number };
+  run(args: CommandArgs): Promise<number | void>;
+}
+
+/** Every command, in the order `pen --help` lists them. */
+export const commands: Command[] = [];
+
+export function findCommand(name: string): Command | undefined {
+  return commands.find((c) => c.name === name);
+}
