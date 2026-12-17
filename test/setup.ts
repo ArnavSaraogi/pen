@@ -1,6 +1,14 @@
 import { mkdtempSync } from 'node:fs';
-import { tmpdir } from 'node:os';
+import { homedir, tmpdir } from 'node:os';
 import { join } from 'node:path';
+
+// Integration tests read the real secrets.json (through a symlink, never a
+// copy), so remember where it is before moving the XDG folders.
+process.env.PEN_TEST_REAL_SECRETS ??= join(
+  process.env.XDG_CONFIG_HOME || join(homedir(), '.config'),
+  'pen',
+  'secrets.json',
+);
 
 // Every test file gets its own XDG folders, so tests never touch the real
 // ~/.config/pen, ~/.local/share/pen or ~/.local/state/pen.

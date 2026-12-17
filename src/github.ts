@@ -49,3 +49,59 @@ export async function tokenAccount(token: string): Promise<TokenAccount> {
   const body = (await response.json()) as { login: string };
   return { login: body.login, expires: response.headers.get('github-authentication-token-expiration') ?? undefined };
 }
+
+export interface Repo {
+  /** owner/repo, as GitHub spells it. */
+  fullName: string;
+  defaultBranch: string;
+}
+
+/** Splits `owner/repo`, or takes a bare `repo` as one in the token's account. */
+export async function resolveRepo(token: string, input: string): Promise<Repo> {
+  const parts = input.replace(/\.git$/, '').split('/');
+  if (parts.length > 2 || parts.some((part) => !/^[A-Za-z0-9._-]+$/.test(part))) {
+    throw new PenError(`"${input}" isn't a GitHub repo name.`, 'Give it as owner/repo, or just repo for one in your account.');
+  }
+  const fullName = parts.length === 2 ? input.replace(/\.git$/, '') : `${(await tokenAccount(token)).login}/${parts[0]}`;
+
+  const response = await request(token, `/repos/${fullName}`);
+  if (response.status === 401) throw refusedToken(response.status);
+  if (response.status === 404 || response.status === 403) {
+    throw new PenError(
+      `can't find ${fullName} on GitHub, or the GitHub token can't reach it.`,
+      'Check the name. A fine-grained token only reaches the repos chosen when it was made: edit it at https://github.com/settings/personal-access-tokens.',
+    );
+  }
+  if (!response.ok) throw new PenError(`GitHub answered HTTP ${response.status} when looking up ${fullName}.`, 'Try again in a minute.');
+  const body = (await response.json()) as { full_name: string; default_branch: string };
+  return { fullName: body.full_name, defaultBranch: body.default_branch };
+}
+
+function contentsPath(repo: string, path: string, branch: string): string {
+  return `/repos/${repo}/contents/${path}?ref=${encodeURIComponent(branch)}`;
+}
+
+/** Whether the branch exists on GitHub. */
+export async function branchExists(token: string, repo: string, branch: string): Promise<boolean> {
+  const response = await request(token, `/repos/${repo}/branches/${encodeURIComponent(branch)}`);
+  if (response.status === 401) throw refusedToken(response.status);
+  if (response.status === 404) return false;
+  if (!response.ok) throw new PenError(`GitHub answered HTTP ${response.status} when looking up branch ${branch} of ${repo}.`, 'Try again in a minute.');
+  return true;
+}
+
+/** Where a devcontainer config can be, in the order the devcontainer CLI looks. */
+export const CONFIG_PATHS = ['.devcontainer/devcontainer.json', '.devcontainer.json'];
+
+/** The path of the branch's devcontainer config, or undefined if it has none. One request per location. */
+export async function findDevcontainerConfig(token: string, repo: string, branch: string): Promise<string | undefined> {
+  for (const path of CONFIG_PATHS) {
+    const response = await request(token, contentsPath(repo, path, branch));
+    if (response.status === 401) throw refusedToken(response.status);
+    if (response.ok) return path;
+    if (response.status !== 404) {
+      throw new PenError(`GitHub answered HTTP ${response.status} when looking for ${path} in ${repo}.`, 'Try again in a minute.');
+    }
+  }
+  return undefined;
+}
