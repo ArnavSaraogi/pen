@@ -6,15 +6,15 @@ const API = 'https://api.github.com';
 export const TOKEN_HELP =
   'Make a fine-grained token at https://github.com/settings/personal-access-tokens/new with read and write on Contents and Pull requests (and Workflows, if agents might edit GitHub Actions files), then run `pen setup`.';
 
-/** Calls the GitHub API with the token. Returns the response for any HTTP status. */
-export async function request(token: string, path: string): Promise<Response> {
+/** Calls the GitHub API, with the token if there is one. Returns the response for any HTTP status. */
+export async function request(token: string | undefined, path: string): Promise<Response> {
   if (isVerbose()) process.stderr.write(`> GET ${API}${path}\n`);
   let response: Response;
   try {
     response = await fetch(`${API}${path}`, {
       headers: {
         accept: 'application/vnd.github+json',
-        authorization: `Bearer ${token}`,
+        ...(token === undefined ? {} : { authorization: `Bearer ${token}` }),
         'x-github-api-version': '2022-11-28',
         'user-agent': 'pen',
       },
@@ -104,4 +104,14 @@ export async function findDevcontainerConfig(token: string, repo: string, branch
     }
   }
   return undefined;
+}
+
+/** The tag of a public repo's latest release, like v2.108.0. */
+export async function latestRelease(token: string | undefined, repo: string): Promise<string> {
+  const response = await request(token, `/repos/${repo}/releases/latest`);
+  if (response.status === 401) throw refusedToken(response.status);
+  if (!response.ok) {
+    throw new PenError(`GitHub answered HTTP ${response.status} when looking up the latest release of ${repo}.`, 'Try again in a minute.');
+  }
+  return ((await response.json()) as { tag_name: string }).tag_name;
 }

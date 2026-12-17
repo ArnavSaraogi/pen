@@ -1,6 +1,7 @@
 // Everything specific to Claude Code lives here: the agent profile.
 
 import type { Secrets } from '../config.js';
+import { PenError } from '../errors.js';
 import { isVerbose, redact } from '../run.js';
 
 export const name = 'Claude';
@@ -14,6 +15,49 @@ export const STATE_FOLDER = 'claude';
 export const STATE_MOUNT = '.claude';
 /** The variable that points Claude at it, so all its state (.claude.json included) stays there. */
 export const STATE_VARIABLE = 'CLAUDE_CONFIG_DIR';
+
+// ---------------------------------------------------------------------------
+// Installing
+
+export const PRODUCT = 'Claude Code';
+
+/** The newest Claude Code release. npm's registry lists the same versions as the native installer. */
+export async function latestVersion(): Promise<string> {
+  const url = 'https://registry.npmjs.org/@anthropic-ai/claude-code/latest';
+  if (isVerbose()) process.stderr.write(`> GET ${url}\n`);
+  let response: Response;
+  try {
+    response = await fetch(url, { signal: AbortSignal.timeout(30_000) });
+  } catch (error) {
+    const cause = (error as Error & { cause?: Error }).cause?.message ?? (error as Error).message;
+    throw new PenError(`couldn't check for a new Claude Code: ${redact(cause)}`, 'Check the network connection, then try again.');
+  }
+  if (!response.ok) throw new PenError(`couldn't check for a new Claude Code (HTTP ${response.status}).`, 'Try again in a minute.');
+  const { version } = (await response.json()) as { version: string };
+  if (!/^\d+\.\d+\.\d+/.test(version)) throw new PenError(`npm reported an odd Claude Code version: ${version}`);
+  return version;
+}
+
+/**
+ * Bash, run as root in a helper container with the tools volume at `root`,
+ * that installs Claude Code `version` with the official installer as
+ * `<root>/claude/<version>` and prints the version installed. The installer
+ * works in a scratch home inside the volume, so the binary only has to be
+ * renamed into place, and the scratch home (with the installer's own Claude
+ * state) is deleted.
+ */
+export function installScript(root: string, version: string): string {
+  return `
+home=${root}/.install-home
+rm -rf "$home" && mkdir -p "$home" ${root}/claude
+curl -fsSL https://claude.ai/install.sh | HOME="$home" bash -s -- ${version} >&2
+installed=$(basename "$(readlink "$home/.local/bin/claude")")
+mv "$home/.local/share/claude/versions/$installed" "${root}/claude/$installed"
+touch "${root}/claude/$installed"
+rm -rf "$home"
+echo "$installed"
+`;
+}
 
 // ---------------------------------------------------------------------------
 // Tokens

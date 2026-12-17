@@ -6,6 +6,7 @@ import { PenError } from '../errors.js';
 import { TOKEN_HELP, tokenAccount } from '../github.js';
 import { secretsFile } from '../paths.js';
 import { run, type Program } from '../run.js';
+import { HELPER_VERSION, toolVersions, toolsVolume } from '../tools.js';
 import type { Command } from './index.js';
 
 export type Status = 'ok' | 'warn' | 'fail';
@@ -222,8 +223,34 @@ export async function checkDotfiles({ config }: DoctorContext): Promise<CheckRes
   return [{ status: 'ok', message: `dotfiles: ${folder.path}, installed with ${folder.install}` }];
 }
 
+export async function checkPenTools(): Promise<CheckResult[]> {
+  let versions;
+  try {
+    versions = await toolVersions();
+  } catch (error) {
+    if (!(error instanceof PenError)) throw error;
+    return [{ status: 'fail', message: `couldn't read the ${toolsVolume()} volume: ${error.message}`, ...(error.hint ? { fix: error.hint } : {}) }];
+  }
+  if (!versions?.claude || !versions.gh) {
+    return [
+      {
+        status: 'warn',
+        message: `${claude.PRODUCT} and gh for pens aren't installed yet`,
+        fix: 'pen installs them with the first pen, or run `pen update` now.',
+      },
+    ];
+  }
+  const results: CheckResult[] = [
+    { status: 'ok', message: `pens use ${claude.PRODUCT} ${versions.claude} and gh ${versions.gh} (from the ${toolsVolume()} volume)` },
+  ];
+  if (versions.helper !== HELPER_VERSION) {
+    results.push({ status: 'warn', message: "pen's helper in pens is out of date", fix: 'Run `pen update`.' });
+  }
+  return results;
+}
+
 /** Every check, in the order they're shown. */
-export const checks: Check[] = [checkPlatform, checkDocker, checkTools, checkTokens, checkDotfiles];
+export const checks: Check[] = [checkPlatform, checkDocker, checkTools, checkPenTools, checkTokens, checkDotfiles];
 
 const marks: Record<Status, string> = { ok: '✓', warn: '!', fail: '✗' };
 

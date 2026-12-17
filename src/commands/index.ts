@@ -1,6 +1,7 @@
 import type { ParseArgsOptionsConfig } from 'node:util';
 import { doctorCommand } from './doctor.js';
 import { setupCommand } from './setup.js';
+import { updateCommand } from './update.js';
 
 export interface CommandArgs {
   positionals: string[];
@@ -21,7 +22,7 @@ export interface Command {
 }
 
 /** Every command, in the order `pen --help` lists them. */
-export const commands: Command[] = [setupCommand, doctorCommand];
+export const commands: Command[] = [setupCommand, doctorCommand, updateCommand];
 
 export function findCommand(name: string): Command | undefined {
   return commands.find((c) => c.name === name);
