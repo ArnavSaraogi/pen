@@ -6,6 +6,16 @@ import { isVerbose, redact } from '../run.js';
 export const name = 'Claude';
 
 // ---------------------------------------------------------------------------
+// State
+
+/** Claude's folder in each pen's folder on the machine: pens/<name>/claude. */
+export const STATE_FOLDER = 'claude';
+/** Where that folder is mounted in the pen, under the user's home. */
+export const STATE_MOUNT = '.claude';
+/** The variable that points Claude at it, so all its state (.claude.json included) stays there. */
+export const STATE_VARIABLE = 'CLAUDE_CONFIG_DIR';
+
+// ---------------------------------------------------------------------------
 // Tokens
 
 export const OAUTH_TOKEN = 'CLAUDE_CODE_OAUTH_TOKEN';

@@ -189,7 +189,7 @@ Updates the Claude Code and `gh` that pens use. This also happens on its own, at
 | Data | Owner | On the machine | In the pen |
 |---|---|---|---|
 | Environment recipe | the repo | `.devcontainer/devcontainer.json` in the clone | the container itself |
-| Code | git and GitHub | `pens/<name>/<repo>/` | `/workspaces/<repo>` |
+| Code | git and GitHub | `pens/<name>/clone/<repo>/` | `/workspaces/<repo>` |
 | Your config | you | your dotfiles folder | `~/dotfiles` |
 | Claude's state (chats and the rest) | Claude | `pens/<name>/claude/` | `~/.claude` |
 | Tools | `pen` | Docker volume `pen-tools` | `/opt/pen` |
@@ -206,7 +206,7 @@ Updates the Claude Code and `gh` that pens use. This also happens on its own, at
     pen.json              record: repo, starting branch, image, dates,      kept until --purge
                           and the branch it was on when removed
     claude/               Claude's folder, including all chats              kept until --purge
-    <repo>/               the clone                                         deleted by pen rm
+    clone/<repo>/         the clone                                         deleted by pen rm
 ~/.local/state/pen/
   pen.log                 what pen changed (see "Output and logs")
   builds/<name>.log       latest build and setup output                     kept until --purge
@@ -214,6 +214,8 @@ Docker:
   the pen's containers and image (labelled pen.name=<name>)                 deleted by pen rm
   volume pen-tools: Claude Code and gh, shared by all pens
 ```
+
+The clone sits in a folder of its own (`clone/`), so a Compose config that mounts the folder above the repo, as the standard templates do with `../..`, sees only the clone, not the pen's record or Claude folder.
 
 `pen` treats the Claude folder as Claude's: it never edits anything inside. The only thing it checks is whether a chat exists yet. It does that through the documented location of chats (`projects/`), to choose between continuing a chat and starting a new one.
 
