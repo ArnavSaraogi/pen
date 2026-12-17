@@ -17,6 +17,36 @@ export const STATE_MOUNT = '.claude';
 export const STATE_VARIABLE = 'CLAUDE_CONFIG_DIR';
 
 // ---------------------------------------------------------------------------
+// Starting
+
+/** The program's name in the tools volume's bin/. */
+export const PROGRAM = 'claude';
+
+/**
+ * Claude's own variables in a pen: its folder (so all its state, .claude.json
+ * included, stays in the pen's folder) and its updater off, since pen updates
+ * the shared copy.
+ */
+export function env(home: string): Record<string, string> {
+  return {
+    [STATE_VARIABLE]: `${home}/${STATE_MOUNT}`,
+    DISABLE_AUTOUPDATER: '1',
+  };
+}
+
+/**
+ * Arguments that start Claude without permission prompts: the flag, plus the
+ * documented setting that skips the warning about it, passed on the command
+ * line so nothing is written to Claude's folder.
+ */
+export function startArgs(chat: 'new' | 'continue' | 'pick'): string[] {
+  const args = ['--dangerously-skip-permissions', '--settings', JSON.stringify({ skipDangerousModePermissionPrompt: true })];
+  if (chat === 'continue') args.push('--continue');
+  if (chat === 'pick') args.push('--resume');
+  return args;
+}
+
+// ---------------------------------------------------------------------------
 // Installing
 
 export const PRODUCT = 'Claude Code';

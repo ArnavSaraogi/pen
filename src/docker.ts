@@ -83,3 +83,32 @@ export async function ensureVolume(name: string, label: string): Promise<'create
   }
   return 'exists';
 }
+
+/** The names of the pens whose main container is running. */
+export async function runningPens(): Promise<string[]> {
+  const result = await run('docker', [
+    'ps', '--filter', `label=${LABEL_MAIN}=true`, '--filter', 'status=running', '--format', `{{.Label "${LABEL_NAME}"}}`,
+  ]);
+  return result.stdout.split('\n').filter((line) => line !== '');
+}
+
+function lines(text: string): string[] {
+  return text.split('\n').filter((line) => line !== '');
+}
+
+/**
+ * Deletes every Docker object labelled with the pen's name: its containers
+ * (with their anonymous volumes), Compose networks and volumes, and images,
+ * newest first so an image goes before the one it was built from.
+ */
+export async function removePenObjects(name: string): Promise<void> {
+  const filter = `label=${LABEL_NAME}=${name}`;
+  const containers = lines((await run('docker', ['ps', '--all', '--quiet', '--no-trunc', '--filter', filter])).stdout);
+  if (containers.length > 0) await run('docker', ['rm', '--force', '--volumes', ...containers]);
+  const networks = lines((await run('docker', ['network', 'ls', '--quiet', '--no-trunc', '--filter', filter])).stdout);
+  if (networks.length > 0) await run('docker', ['network', 'rm', ...networks]);
+  const volumes = lines((await run('docker', ['volume', 'ls', '--quiet', '--filter', filter])).stdout);
+  if (volumes.length > 0) await run('docker', ['volume', 'rm', '--force', ...volumes]);
+  const images = [...new Set(lines((await run('docker', ['images', '--quiet', '--no-trunc', '--filter', filter])).stdout))];
+  for (const image of images) await run('docker', ['image', 'rm', '--force', image], { check: false });
+}

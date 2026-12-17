@@ -8,7 +8,7 @@ import { PenError } from './errors.js';
 import { gitAuthEnv } from './git.js';
 import { buildsDir } from './paths.js';
 import { RunError, run, type RunOptions, type RunResult } from './run.js';
-import { TOOLS_ROOT, toolsVolume } from './tools.js';
+import { HELPER, TOOLS_ROOT, toolsVolume } from './tools.js';
 
 /** What pen needs to build and run a pen's container. */
 export interface PenSpec {
@@ -438,14 +438,15 @@ export interface GitIdentity {
 
 /**
  * The environment for every command pen runs in a pen: the tokens (never
- * saved in the container), git's credential helper, and your git identity
- * when there are no dotfiles.
+ * saved in the container), git's credential helper, Claude's own settings,
+ * and your git identity when there are no dotfiles.
  */
-export function penEnv(secrets: Secrets, _where: { home: string }, identity?: GitIdentity): Record<string, string> {
+export function penEnv(secrets: Secrets, where: { home: string }, identity?: GitIdentity): Record<string, string> {
   const identityConfig: [string, string][] = identity ? [['user.name', identity.name], ['user.email', identity.email]] : [];
   return {
     ...secrets,
     ...gitAuthEnv(undefined, identityConfig),
+    ...claude.env(where.home),
   };
 }
 
@@ -463,4 +464,48 @@ export function exec(
   const { env: _env, ...runOptions } = options;
   const withTools = ['sh', '-c', `PATH="${TOOLS_ROOT}/bin:$PATH"; export PATH; exec "$@"`, 'pen', ...command];
   return run('devcontainer', ['exec', ...target(spec), ...remoteEnv, ...withTools], { ...runOptions, env: cliEnv(spec.name) });
+}
+
+// ---------------------------------------------------------------------------
+// Claude in your terminal
+
+/** The helper's exit code when Claude is already running in the pen. */
+const ALREADY_RUNNING = 75;
+
+/**
+ * Opens Claude in your terminal through pen's helper, which records its
+ * process. If the terminal closes (or pen is told to stop), pen has the
+ * helper stop Claude, rather than leave it running unseen. Returns Claude's
+ * exit code.
+ */
+export async function openAgent(
+  spec: PenSpec,
+  started: Started,
+  options: { env: Record<string, string>; args: string[] },
+): Promise<number> {
+  let stopping: Promise<unknown> | undefined;
+  const stopAgent = () => {
+    stopping ??= run('docker', ['exec', started.containerId, HELPER, 'stop'], { check: false }).catch(() => undefined);
+    return stopping;
+  };
+  const onHangup = (signal: NodeJS.Signals) => {
+    void stopAgent().finally(() => process.exit(128 + (signal === 'SIGHUP' ? 1 : 15)));
+  };
+  process.on('SIGHUP', onHangup);
+  process.on('SIGTERM', onHangup);
+  try {
+    const result = await exec(spec, [HELPER, 'run', `${TOOLS_ROOT}/bin/${claude.PROGRAM}`, ...options.args], {
+      env: options.env,
+      interactive: true,
+      check: false,
+    });
+    if (stopping) await stopping;
+    if (result.code === ALREADY_RUNNING) {
+      throw new PenError(`${claude.name} is already open for ${spec.name} in another terminal.`, 'Switch to that terminal.');
+    }
+    return result.code;
+  } finally {
+    process.off('SIGHUP', onHangup);
+    process.off('SIGTERM', onHangup);
+  }
 }

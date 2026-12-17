@@ -29,9 +29,9 @@ export function useRealSecrets(): Secrets {
 /**
  * The stub `claude`: records its arguments, and the names of the variables
  * it was given (with the values of the non-secret ones), as JSON lines in
- * $CLAUDE_CONFIG_DIR/stub-calls.jsonl (or /tmp when that isn't set), then
- * waits until stopped when STUB_CLAUDE_WAIT is set, so tests can see it
- * running. It never uses the Claude subscription.
+ * $CLAUDE_CONFIG_DIR/stub-calls.jsonl. With a terminal, like Claude, it stays
+ * open until stopped, and it ignores hangups, so only pen's helper can stop
+ * it when its terminal closes. It never uses the Claude subscription.
  */
 export const STUB_CLAUDE = `#!/bin/sh
 dir=\${CLAUDE_CONFIG_DIR:-/tmp}
@@ -44,7 +44,7 @@ mkdir -p "$dir"
     first=0
     printf '"%s"' "$(printf '%s' "$arg" | sed 's/\\\\/\\\\\\\\/g; s/"/\\\\"/g')"
   done
-  printf '],"pid":%s,"cwd":"%s","env":{' "$$" "$PWD"
+  printf '],"pid":%s,"cwd":"%s","tty":%s,"env":{' "$$" "$PWD" "$([ -t 0 ] && echo true || echo false)"
   first=1
   for name in $(env | sed -n 's/^\\([A-Za-z_][A-Za-z0-9_]*\\)=.*/\\1/p' | sort); do
     case "$name" in
@@ -57,8 +57,10 @@ mkdir -p "$dir"
   done
   printf '}}\\n'
 } >> "$dir/stub-calls.jsonl"
-if [ -n "\${STUB_CLAUDE_WAIT:-}" ] || [ -f /tmp/stub-claude-wait ]; then
-  trap 'exit 0' HUP TERM
+if [ -t 0 ]; then
+  echo "stub claude is open"
+  trap '' HUP
+  trap 'exit 0' TERM
   while :; do sleep 0.2; done
 fi
 echo "stub claude ran"

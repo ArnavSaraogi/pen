@@ -48,6 +48,13 @@ export async function clone(options: { token: string; repo: string; branch: stri
   }
 }
 
+/** Your git name and email on this machine, if both are set. */
+export async function hostGitIdentity(): Promise<{ name: string; email: string } | undefined> {
+  const get = async (key: string) => (await run('git', ['config', '--get', key], { check: false })).stdout.trim();
+  const [name, email] = await Promise.all([get('user.name'), get('user.email')]);
+  return name && email ? { name, email } : undefined;
+}
+
 // ---------------------------------------------------------------------------
 // Unsaved work
 

@@ -1,4 +1,4 @@
-import { mkdirSync, readdirSync, readFileSync, renameSync, writeFileSync } from 'node:fs';
+import { mkdirSync, readdirSync, readFileSync, renameSync, rmSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import * as claude from './agents/claude.js';
 import { PenError, UsageError } from './errors.js';
@@ -144,6 +144,18 @@ export function writeRecord(record: PenRecord): void {
   renameSync(temporary, file);
 }
 
+/** Records that the pen was just used (Claude or a shell started or left). */
+export function touch(record: PenRecord, now: Date = new Date()): PenRecord {
+  const updated = { ...record, lastUsed: now.toISOString() };
+  try {
+    writeRecord(updated);
+  } catch (error) {
+    // The pen may have been purged from another terminal meanwhile.
+    if ((error as NodeJS.ErrnoException).code !== 'ENOENT') throw error;
+  }
+  return updated;
+}
+
 /** Every pen with a record, sorted by name. Pens with unreadable records are skipped with a warning. */
 export function listRecords(): PenRecord[] {
   let names: string[];
@@ -209,4 +221,9 @@ export function newRecord(name: string, repo: string, startBranch: string, now: 
     created: now.toISOString(),
     lastUsed: now.toISOString(),
   };
+}
+
+/** Deletes everything on the machine for the pen: record, Claude's folder and clone. */
+export function deletePenFolder(name: string): void {
+  rmSync(penDir(name), { recursive: true, force: true });
 }
