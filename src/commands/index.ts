@@ -2,6 +2,7 @@ import type { ParseArgsOptionsConfig } from 'node:util';
 import { doctorCommand } from './doctor.js';
 import { lsCommand } from './ls.js';
 import { newCommand } from './new.js';
+import { pruneCommand } from './prune.js';
 import { resumeCommand } from './resume.js';
 import { rmCommand } from './rm.js';
 import { setupCommand } from './setup.js';
@@ -28,7 +29,7 @@ export interface Command {
 }
 
 /** Every command, in the order `pen --help` lists them. */
-export const commands: Command[] = [newCommand, resumeCommand, shellCommand, lsCommand, stopCommand, rmCommand, setupCommand, doctorCommand, updateCommand];
+export const commands: Command[] = [newCommand, resumeCommand, shellCommand, lsCommand, stopCommand, rmCommand, pruneCommand, setupCommand, doctorCommand, updateCommand];
 
 export function findCommand(name: string): Command | undefined {
   return commands.find((c) => c.name === name);

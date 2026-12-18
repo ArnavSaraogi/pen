@@ -1,6 +1,7 @@
 import { readFileSync } from 'node:fs';
 import { parseArgs, type ParseArgsOptionsConfig } from 'node:util';
 import { commands, findCommand, type Command } from './commands/index.js';
+import { autoPrune } from './commands/prune.js';
 import { PenError, UsageError } from './errors.js';
 import { logEvent, setInvocation } from './log.js';
 import { redact, setVerbose } from './run.js';
@@ -109,6 +110,7 @@ async function dispatch(argv: string[]): Promise<number> {
     );
   }
 
+  if (command.name !== 'prune') await autoPrune(parsed.positionals);
   const code = await command.run({ positionals: parsed.positionals, values });
   return code ?? 0;
 }
