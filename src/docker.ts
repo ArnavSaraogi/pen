@@ -84,6 +84,11 @@ export async function ensureVolume(name: string, label: string): Promise<'create
   return 'exists';
 }
 
+/** Stops containers, giving each a few seconds to finish. */
+export async function stopContainers(ids: string[]): Promise<void> {
+  if (ids.length > 0) await run('docker', ['stop', '--timeout', '5', ...ids]);
+}
+
 /** The names of the pens whose main container is running. */
 export async function runningPens(): Promise<string[]> {
   const result = await run('docker', [

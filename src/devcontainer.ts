@@ -2,11 +2,12 @@ import { createHash } from 'node:crypto';
 import { mkdirSync, statSync, writeFileSync } from 'node:fs';
 import { basename, dirname, join, resolve } from 'node:path';
 import * as claude from './agents/claude.js';
-import type { Secrets } from './config.js';
+import { dotfiles, type Config, type Secrets } from './config.js';
 import { LABEL_MAIN, LABEL_NAME, imageLabels, inspect, mainContainer } from './docker.js';
 import { PenError } from './errors.js';
-import { gitAuthEnv } from './git.js';
+import { gitAuthEnv, hostGitIdentity } from './git.js';
 import { buildsDir } from './paths.js';
+import { agentDir, cloneDir, type PenRecord } from './record.js';
 import { RunError, run, type RunOptions, type RunResult } from './run.js';
 import { HELPER, TOOLS_ROOT, toolsVolume } from './tools.js';
 
@@ -18,6 +19,11 @@ export interface PenSpec {
   /** Claude's folder on the machine, mounted at ~/.claude. */
   agentDir: string;
   dotfiles: { path: string; install: string } | undefined;
+}
+
+/** The spec for a pen with a record, using the dotfiles in config.json. */
+export function penSpec(record: PenRecord, config: Config): PenSpec {
+  return { name: record.name, clone: cloneDir(record), agentDir: agentDir(record.name), dotfiles: dotfiles(config) };
 }
 
 /** The image pen builds for each pen, and the Compose project name. */
@@ -434,6 +440,11 @@ export async function workspaceIn(containerId: string, clone: string): Promise<s
 export interface GitIdentity {
   name: string;
   email: string;
+}
+
+/** Your git identity for the pen: none if your dotfiles set it up, else git's on this machine. */
+export async function gitIdentity(spec: PenSpec): Promise<GitIdentity | undefined> {
+  return spec.dotfiles ? undefined : await hostGitIdentity();
 }
 
 /**

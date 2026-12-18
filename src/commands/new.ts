@@ -1,17 +1,25 @@
 import { rmSync } from 'node:fs';
 import * as claude from '../agents/claude.js';
-import { dotfiles, githubToken, readConfig, readSecrets, type Config, type Secrets } from '../config.js';
-import { generatedDir, imageName, openAgent, penEnv, startContainer, type PenSpec, type Started } from '../devcontainer.js';
+import { githubToken, readConfig, readSecrets, type Config, type Secrets } from '../config.js';
+import {
+  generatedDir,
+  gitIdentity,
+  imageName,
+  openAgent,
+  penEnv,
+  penSpec,
+  startContainer,
+  type PenSpec,
+  type Started,
+} from '../devcontainer.js';
 import { removePenObjects, runningPens } from '../docker.js';
 import { PenError } from '../errors.js';
-import { clone, hostGitIdentity } from '../git.js';
+import { clone } from '../git.js';
 import { branchExists, findDevcontainerConfig, resolveRepo } from '../github.js';
 import { logEvent } from '../log.js';
 import { buildLog, secretsFile } from '../paths.js';
 import {
-  agentDir,
   checkName,
-  cloneDir,
   createPen,
   deletePenFolder,
   nameTaken,
@@ -42,16 +50,6 @@ export async function checkMaxRunning(config: Config, starting: string): Promise
       `Stop one with \`pen stop <name>\` (running: ${running.join(', ')}), or raise maxRunning.`,
     );
   }
-}
-
-/** What pen needs to build and run the pen's container. */
-export function penSpec(record: PenRecord, config: Config): PenSpec {
-  return { name: record.name, clone: cloneDir(record), agentDir: agentDir(record.name), dotfiles: dotfiles(config) };
-}
-
-/** Your git identity for the pen: from your dotfiles if there are any, else from git on this machine. */
-export async function gitIdentity(spec: PenSpec) {
-  return spec.dotfiles ? undefined : await hostGitIdentity();
 }
 
 /** Opens Claude in your terminal, recording when the pen was last used. Returns Claude's exit code. */
@@ -123,7 +121,7 @@ export async function penNew(repoArg: string, name: string, from: string | undef
       log: buildLog(name),
       secretsFile: secretsFile(),
       secrets,
-      ...(spec.dotfiles ? {} : { gitIdentity: await hostGitIdentity() }),
+      gitIdentity: await gitIdentity(spec),
     });
     stopIfInterrupted();
     writeRecord({ ...record, image: imageName(name) });

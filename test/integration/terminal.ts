@@ -32,6 +32,12 @@ export class Terminal {
     execFileSync('tmux', ['send-keys', '-t', this.session, ...keys]);
   }
 
+  /** Types a line and presses Enter. */
+  type(line: string): void {
+    this.keys('-l', line);
+    this.keys('Enter');
+  }
+
   /** Waits until the screen shows `text`, failing with the screen after `seconds`. */
   async waitFor(text: string | RegExp, seconds = 600): Promise<string> {
     const deadline = Date.now() + seconds * 1000;

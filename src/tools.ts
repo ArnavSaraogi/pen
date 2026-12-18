@@ -268,13 +268,14 @@ export async function update(githubToken: string | undefined): Promise<UpdateRes
  * first time, checks for updates at most once a day, and refreshes pen's
  * helper after pen itself was updated. A failed daily check only warns.
  */
-export async function ensureTools(githubToken: string | undefined): Promise<void> {
+export async function ensureTools(githubToken: string | undefined, options: { daily?: boolean } = {}): Promise<void> {
   const current = await toolVersions();
   if (!current?.claude || !current.gh || !current.helper) {
     await update(githubToken);
     return;
   }
-  if (updateIsDue()) {
+  // The daily update happens when pen starts Claude, not when it opens a shell.
+  if ((options.daily ?? true) && updateIsDue()) {
     try {
       await update(githubToken);
     } catch (error) {
