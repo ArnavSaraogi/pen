@@ -64,6 +64,16 @@ export interface PenStatus {
   workError: string | undefined;
 }
 
+/**
+ * Unsaved work in the pen's clone. Worktrees made inside the container name
+ * container paths, so pen needs to know where the clone is in there: from the
+ * container, or where the devcontainer CLI puts it by default.
+ */
+export async function penWork(record: PenRecord, container: { id: string } | undefined): Promise<Work> {
+  const workspace = container ? await workspaceIn(container.id, cloneDir(record)) : `/workspaces/${repoName(record.repo)}`;
+  return countWork(cloneDir(record), workspace);
+}
+
 /** Works out a pen's state and unsaved work. */
 export async function penStatus(record: PenRecord, container: MainContainer | undefined): Promise<PenStatus> {
   const clone = hasClone(record);
@@ -73,8 +83,7 @@ export async function penStatus(record: PenRecord, container: MainContainer | un
   let workError: string | undefined;
   if (clone) {
     try {
-      const workspace = container ? await workspaceIn(container.id, cloneDir(record)) : `/workspaces/${repoName(record.repo)}`;
-      work = await countWork(cloneDir(record), workspace);
+      work = await penWork(record, container);
     } catch (error) {
       workError = (error as Error).message;
     }

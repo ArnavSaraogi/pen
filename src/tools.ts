@@ -1,7 +1,7 @@
 import { mkdirSync, statSync, utimesSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import * as claude from './agents/claude.js';
-import { LABEL_TOOLS, ensureVolume, volumeLabels } from './docker.js';
+import { HELPER_IMAGE, LABEL_TOOLS, ensureVolume, volumeLabels } from './docker.js';
 import { PenError } from './errors.js';
 import { latestRelease } from './github.js';
 import { logEvent } from './log.js';
@@ -14,8 +14,7 @@ export const HELPER = `${TOOLS_ROOT}/bin/pen-helper`;
 export const CLAUDE_BIN = `${TOOLS_ROOT}/bin/claude`;
 export const GH_BIN = `${TOOLS_ROOT}/bin/gh`;
 
-/** A small Debian image with curl, for the helper containers that fill the volume. */
-export const HELPER_IMAGE = 'buildpack-deps:bookworm-curl';
+export { HELPER_IMAGE };
 
 /** The volume with Claude Code, gh and pen's helper, shared by all pens. Tests use their own through PEN_TOOLS_VOLUME. */
 export function toolsVolume(): string {

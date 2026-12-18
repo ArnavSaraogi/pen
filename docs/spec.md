@@ -119,7 +119,7 @@ Stops containers to free memory. It refuses for an active pen unless you add `--
 
 ### `pen rm <name> [--force] [--purge]`
 
-Deletes the pen's containers, its image and its clone, and keeps its record and Claude folder (the chats).
+Deletes the pen's containers, its image and its clone, and keeps its record and Claude folder (the chats). With Compose, that includes its services' containers, volumes and network, so a database starts empty when the pen comes back.
 - **Refuses** if Claude is active, if there are uncommitted changes (in the clone or its worktrees), or if any branch has commits that aren't on GitHub, unless you add `--force`.
 - **Remembers the current branch** in `pen.json`, so `pen resume` can return to it.
 - **`--purge`** deletes everything, chats and build log included.
@@ -212,10 +212,10 @@ Updates the Claude Code and `gh` that pens use. This also happens on its own, at
 ~/.local/state/pen/
   pen.log                 what pen changed (see "Output and logs")
   builds/<name>.log       latest build and setup output                     kept until --purge
-  builds/<name>/          the generated config the container starts from     deleted by pen rm
+  builds/<name>/          the generated config the container starts from    deleted by pen rm
 Docker:
   the pen's containers and image (labelled pen.name=<name>)                 deleted by pen rm
-  with Compose, also its services' volumes and networks (labelled the same)
+  with Compose, its services' volumes and networks (labelled the same)      deleted by pen rm
   volume pen-tools: Claude Code and gh, shared by all pens
 ```
 

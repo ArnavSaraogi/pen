@@ -48,6 +48,16 @@ export async function clone(options: { token: string; repo: string; branch: stri
   }
 }
 
+/** The branch the clone is on, or undefined for a detached HEAD. */
+export async function currentBranch(cloneDir: string): Promise<string | undefined> {
+  const result = await run('git', ['-c', 'core.fsmonitor=false', 'symbolic-ref', '--quiet', '--short', 'HEAD'], {
+    cwd: cloneDir,
+    env: { GIT_OPTIONAL_LOCKS: '0' },
+    check: false,
+  });
+  return result.code === 0 ? result.stdout.trim() || undefined : undefined;
+}
+
 /** Your git name and email on this machine, if both are set. */
 export async function hostGitIdentity(): Promise<{ name: string; email: string } | undefined> {
   const get = async (key: string) => (await run('git', ['config', '--get', key], { check: false })).stdout.trim();

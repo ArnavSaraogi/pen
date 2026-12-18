@@ -1,4 +1,4 @@
-import { execFileSync } from 'node:child_process';
+import { execFileSync, spawnSync } from 'node:child_process';
 import { chmodSync, existsSync, mkdirSync, mkdtempSync, symlinkSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
@@ -129,4 +129,16 @@ export function removeLabelled(name: string): void {
   if (objects.volumes.length) docker('volume', 'rm', '-f', ...objects.volumes);
   if (objects.networks.length) docker('network', 'rm', ...objects.networks);
   if (objects.images.length) execFileSync('docker', ['rmi', '-f', ...new Set(objects.images)], { stdio: 'ignore' });
+}
+
+/** Waits until pen's helper reports Claude stopped in the pen (after its terminal closed, say). */
+export async function claudeStopped(name: string, seconds = 30): Promise<void> {
+  const deadline = Date.now() + seconds * 1000;
+  for (;;) {
+    const container = docker('ps', '-q', '--filter', `label=${LABEL_NAME}=${name}`, '--filter', 'label=pen.main=true').trim();
+    const status = container ? spawnSync('docker', ['exec', container, '/opt/pen/bin/pen-helper', 'status']).status : 1;
+    if (status === 1) return;
+    if (Date.now() > deadline) throw new Error(`Claude didn't stop in ${name} within ${seconds}s`);
+    await new Promise((resolve) => setTimeout(resolve, 250));
+  }
 }

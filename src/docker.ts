@@ -1,3 +1,4 @@
+import { basename, dirname } from 'node:path';
 import { PenError } from './errors.js';
 import { run } from './run.js';
 
@@ -7,6 +8,9 @@ export const LABEL_NAME = 'pen.name';
 export const LABEL_TOOLS = 'pen.tools';
 /** The pen's main container, where Claude runs (with Compose, the others are its services). */
 export const LABEL_MAIN = 'pen.main';
+
+/** A small Debian image with curl, for pen's helper containers. */
+export const HELPER_IMAGE = 'buildpack-deps:bookworm-curl';
 
 export interface ContainerInfo {
   id: string;
@@ -114,6 +118,29 @@ export async function removePenObjects(name: string): Promise<void> {
   if (networks.length > 0) await run('docker', ['network', 'rm', ...networks]);
   const volumes = lines((await run('docker', ['volume', 'ls', '--quiet', '--filter', filter])).stdout);
   if (volumes.length > 0) await run('docker', ['volume', 'rm', '--force', ...volumes]);
-  const images = [...new Set(lines((await run('docker', ['images', '--quiet', '--no-trunc', '--filter', filter])).stdout))];
-  for (const image of images) await run('docker', ['image', 'rm', '--force', image], { check: false });
+  // An image built on another (the devcontainer CLI's -uid image on pen-<name>)
+  // takes its parent with it, so a later removal can fail harmlessly; what
+  // matters is that none is left.
+  const listImages = async () => [...new Set(lines((await run('docker', ['images', '--quiet', '--no-trunc', '--filter', filter])).stdout))];
+  for (const image of await listImages()) await run('docker', ['image', 'rm', '--force', image], { check: false });
+  const left = await listImages();
+  if (left.length > 0) {
+    const result = await run('docker', ['image', 'rm', '--force', ...left], { check: false });
+    if (result.code !== 0) {
+      throw new PenError(`couldn't delete the pen's image: ${result.stderr.trim()}`, `Run \`pen rm ${name} --force\` again, or see \`docker images --filter ${filter}\`.`);
+    }
+  }
+}
+
+/**
+ * Deletes a folder that holds files the machine user can't delete (made as
+ * root inside a container, with sudo say), from a helper container that
+ * carries the pen's label.
+ */
+export async function removeFolderAsRoot(name: string, path: string): Promise<void> {
+  await run('docker', [
+    'run', '--rm', '--label', `${LABEL_NAME}=${name}`,
+    '--volume', `${dirname(path)}:/parent`, '--entrypoint', 'rm',
+    HELPER_IMAGE, '-rf', `/parent/${basename(path)}`,
+  ]);
 }
