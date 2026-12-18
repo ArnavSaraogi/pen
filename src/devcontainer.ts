@@ -223,7 +223,7 @@ async function imageUser(spec: PenSpec): Promise<PenUser> {
 /** For a container that already exists: the user from its labels, the home from its ~/.claude mount. */
 async function containerUser(spec: PenSpec, id: string): Promise<PenUser> {
   const inspected = await inspect('container', id);
-  if (!inspected) throw new PenError(`the container for ${spec.name} disappeared.`, 'Try again.');
+  if (!inspected) throw new PenError(`the container for ${spec.name} disappeared.`, `Run \`pen resume ${spec.name}\`: it builds what's missing.`);
   let metadata: unknown = [];
   try {
     metadata = JSON.parse((inspected.Config?.Labels ?? {})['devcontainer.metadata'] ?? '[]');
@@ -519,7 +519,10 @@ export async function openAgent(
     });
     if (stopping) await stopping;
     if (result.code === ALREADY_RUNNING) {
-      throw new PenError(`${claude.name} is already open for ${spec.name} in another terminal.`, 'Switch to that terminal.');
+      throw new PenError(
+        `${claude.name} is already open for ${spec.name} in another terminal.`,
+        `Switch to that terminal. To stop ${claude.name} from here instead, run \`pen stop ${spec.name} --force\`.`,
+      );
     }
     return result.code;
   } finally {

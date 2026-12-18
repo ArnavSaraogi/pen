@@ -87,7 +87,9 @@ export async function latestVersion(): Promise<string> {
   }
   if (!response.ok) throw new PenError(`couldn't check for a new Claude Code (HTTP ${response.status}).`, 'Try again in a minute.');
   const { version } = (await response.json()) as { version: string };
-  if (!/^\d+\.\d+\.\d+/.test(version)) throw new PenError(`npm reported an odd Claude Code version: ${version}`);
+  if (!/^\d+\.\d+\.\d+/.test(version)) {
+    throw new PenError(`npm reported an odd Claude Code version: ${version}`, 'Pens keep the current one. Run `pen update` again later.');
+  }
   return version;
 }
 

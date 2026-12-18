@@ -31,7 +31,7 @@ function readJson(file: string): unknown {
     text = readFileSync(file, 'utf8');
   } catch (error) {
     if ((error as NodeJS.ErrnoException).code === 'ENOENT') return undefined;
-    throw new PenError(`couldn't read ${file}: ${(error as Error).message}`);
+    throw new PenError(`couldn't read ${file}: ${(error as Error).message}`, 'Check that the file is yours and readable (ls -l), or run `pen setup` to write it again.');
   }
   try {
     return JSON.parse(text);

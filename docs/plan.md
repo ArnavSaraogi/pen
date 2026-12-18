@@ -47,7 +47,7 @@ A small private repo that already exists, empty, at `ArnavSaraogi/pen-playground
 - **Runtime dependency:** only `@devcontainers/cli`, called as a program. Its `read-configuration` command gives `pen` the repo's config as plain JSON.
 - **Built into Node, so no package needed:** argument parsing (`util.parseArgs`), prompts (`readline`) and GitHub API calls (`fetch`).
 - **Dev dependencies:** `typescript`, `vitest`, `@types/node`.
-- **Installing from the clone:** `npm install && npm run build && npm install -g .`. The `pen` command then points at the clone, so a rebuild updates it.
+- **Installing from the clone:** `npm install && npm run build && npm install -g --install-links=false .`. The `pen` command then points at the clone, so a rebuild updates it. Without `--install-links=false`, npm 9 copies the folder instead of linking it (from npm 10 on, linking is the default).
 
 ```
 src/

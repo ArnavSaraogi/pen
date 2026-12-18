@@ -181,7 +181,7 @@ keep_two ${TOOLS_ROOT}/gh
  */
 async function install(parts: { claude?: string; gh?: string }): Promise<void> {
   for (const version of [parts.claude, parts.gh]) {
-    if (version !== undefined && !VERSION.test(version)) throw new PenError(`refusing to install odd version "${version}".`);
+    if (version !== undefined && !VERSION.test(version)) throw new PenError(`refusing to install odd version "${version}".`, 'Pens keep the current tools. Run `pen update` again later.');
   }
   const script = [
     `exec 9>${TOOLS_ROOT}/.lock`,
