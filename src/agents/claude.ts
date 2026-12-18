@@ -1,5 +1,7 @@
 // Everything specific to Claude Code lives here: the agent profile.
 
+import { readdirSync } from 'node:fs';
+import { join } from 'node:path';
 import type { Secrets } from '../config.js';
 import { PenError } from '../errors.js';
 import { isVerbose, redact } from '../run.js';
@@ -44,6 +46,27 @@ export function startArgs(chat: 'new' | 'continue' | 'pick'): string[] {
   if (chat === 'continue') args.push('--continue');
   if (chat === 'pick') args.push('--resume');
   return args;
+}
+
+/**
+ * Where Claude keeps the chats for a folder: projects/ in its own folder,
+ * then the folder's path with every character but letters and digits as -.
+ */
+export function chatsFolder(stateDir: string, workspace: string): string {
+  return join(stateDir, 'projects', workspace.replace(/[^a-zA-Z0-9]/g, '-'));
+}
+
+/**
+ * Whether Claude has a chat to continue in the workspace. Without one,
+ * `claude --continue` stops with "No conversation found to continue".
+ * pen only looks at the file names: it never changes Claude's folder.
+ */
+export function hasChat(stateDir: string, workspace: string): boolean {
+  try {
+    return readdirSync(chatsFolder(stateDir, workspace)).some((file) => file.endsWith('.jsonl'));
+  } catch {
+    return false;
+  }
 }
 
 // ---------------------------------------------------------------------------

@@ -343,10 +343,17 @@ export function installCommand(dotfiles: { path: string; install: string }): str
  */
 export async function startContainer(
   spec: PenSpec,
-  options: { log: string; secretsFile: string; secrets: Secrets; gitIdentity?: GitIdentity },
+  options: {
+    log: string;
+    secretsFile: string;
+    secrets: Secrets;
+    gitIdentity?: GitIdentity | undefined;
+    /** Install the dotfiles even if the container exists (pen new stopped before it did). */
+    dotfilesPending?: boolean;
+  },
 ): Promise<Started> {
   const existing = await mainContainer(spec.name);
-  if (existing?.state === 'running') {
+  if (existing?.state === 'running' && !options.dotfilesPending) {
     const { user, home } = await containerUser(spec, existing.id);
     return { containerId: existing.id, created: false, user, home, workspace: await workspaceIn(existing.id, spec.clone) };
   }
@@ -356,7 +363,7 @@ export async function startContainer(
     const repo = await readConfig(spec);
     let penUser: PenUser;
     if (existing) {
-      process.stderr.write('starting the container...\n');
+      if (existing.state !== 'running') process.stderr.write('starting the container...\n');
       penUser = await containerUser(spec, existing.id);
     } else {
       writeFileSync(options.log, '');
@@ -398,7 +405,7 @@ export async function startContainer(
       ...penUser,
       workspace: await workspaceIn(outcome.containerId, spec.clone),
     };
-    if (started.created && spec.dotfiles) {
+    if ((started.created || options.dotfilesPending) && spec.dotfiles) {
       process.stderr.write('installing your dotfiles...\n');
       await exec(spec, ['sh', '-c', `cd "$HOME/dotfiles" && ${installCommand(spec.dotfiles)}`], {
         env: penEnv(options.secrets, started, options.gitIdentity),

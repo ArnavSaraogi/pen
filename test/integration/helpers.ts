@@ -29,7 +29,8 @@ export function useRealSecrets(): Secrets {
 /**
  * The stub `claude`: records its arguments, and the names of the variables
  * it was given (with the values of the non-secret ones), as JSON lines in
- * $CLAUDE_CONFIG_DIR/stub-calls.jsonl. With a terminal, like Claude, it stays
+ * $CLAUDE_CONFIG_DIR/stub-calls.jsonl. If the folder it starts in has a
+ * .stub-chat file, it keeps a chat there, as Claude does. With a terminal, like Claude, it stays
  * open until stopped, and it ignores hangups, so only pen's helper can stop
  * it when its terminal closes. It never uses the Claude subscription.
  */
@@ -57,6 +58,13 @@ mkdir -p "$dir"
   done
   printf '}}\\n'
 } >> "$dir/stub-calls.jsonl"
+# Like Claude, keep a chat for this folder, when the test asks for one with a
+# .stub-chat file in the clone.
+if [ -f .stub-chat ]; then
+  chats="$dir/projects/$(pwd | sed 's/[^a-zA-Z0-9]/-/g')"
+  mkdir -p "$chats"
+  echo '{"type":"user"}' > "$chats/stub-$$.jsonl"
+fi
 if [ -t 0 ]; then
   echo "stub claude is open"
   trap '' HUP
