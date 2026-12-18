@@ -144,6 +144,16 @@ export interface Work {
   unpushed: UnpushedBranch[];
 }
 
+/** Unsaved work in a few words, as `pen ls` shows it. */
+export function describeWork(work: Work): string {
+  const parts: string[] = [];
+  if (work.changedFiles > 0) parts.push(`${work.changedFiles} file${work.changedFiles === 1 ? '' : 's'} changed`);
+  const [only] = work.unpushed;
+  if (work.unpushed.length === 1 && only) parts.push(`${only.commits} commit${only.commits === 1 ? '' : 's'} not pushed`);
+  if (work.unpushed.length > 1) parts.push(`${work.unpushed.length} branches not pushed`);
+  return parts.length === 0 ? 'all pushed' : parts.join(', ');
+}
+
 /**
  * Counts unsaved work from the machine, so it works while the container is
  * stopped: changed files in the clone and in worktrees inside it, and commits

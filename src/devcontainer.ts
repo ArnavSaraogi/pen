@@ -413,7 +413,7 @@ export async function startContainer(
 }
 
 /** Where the clone is in the container: the destination of the mount that holds it. */
-async function workspaceIn(containerId: string, clone: string): Promise<string> {
+export async function workspaceIn(containerId: string, clone: string): Promise<string> {
   const inspected = await inspect('container', containerId);
   const mounts = (inspected?.Mounts ?? []) as { Source?: string; Destination?: string }[];
   let best: { source: string; destination: string } | undefined;
