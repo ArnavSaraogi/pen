@@ -7,30 +7,39 @@ import {
     parseOptions,
     splitCommandLine,
 } from './arguments/index.js';
-import { COMMANDS, findCommand } from './commands/index.js';
+import { COMMANDS, type Command } from './commands/index.js';
 import { printMessage, printResult } from './terminal/index.js';
 import { ExitCode, PenError, UsageError } from '../platform/errors/index.js';
+import { Verbosity, setVerbosity } from '../platform/verbosity/index.js';
+import { hideTokens } from '../platform/hide-tokens/index.js';
+
+export interface RunPenParams {
+    readonly argv: readonly string[];
+    readonly commands: readonly Command[];
+}
 
 export function readVersion(): string {
     const text = readFileSync(new URL('../../package.json', import.meta.url), 'utf8');
     return (JSON.parse(text) as { version: string }).version;
 }
 
-async function runCommandLine(argv: readonly string[]): Promise<number> {
+async function runCommandLine({ argv, commands }: RunPenParams): Promise<number> {
+    const findCommand = (name: string) => commands.find((command) => command.name === name);
     const { globalArguments, commandName, commandArguments } = splitCommandLine(argv);
     const leading = parseOptions({ args: globalArguments, options: GLOBAL_OPTIONS }).values;
+    if (leading.verbose === true) setVerbosity(Verbosity.Verbose);
 
     if (leading.version === true) {
         printResult(readVersion());
         return ExitCode.Success;
     }
     if (commandName === undefined) {
-        printResult(formatHelp({ commands: COMMANDS }));
+        printResult(formatHelp({ commands }));
         return leading.help === true || argv.length === 0 ? ExitCode.Success : ExitCode.Usage;
     }
     if (commandName === HELP_COMMAND) {
         const target = commandArguments[0] === undefined ? undefined : findCommand(commandArguments[0]);
-        printResult(target ? formatCommandHelp(target) : formatHelp({ commands: COMMANDS }));
+        printResult(target ? formatCommandHelp(target) : formatHelp({ commands }));
         return ExitCode.Success;
     }
 
@@ -38,6 +47,7 @@ async function runCommandLine(argv: readonly string[]): Promise<number> {
     if (!command) throw new UsageError({ message: `unknown command "${commandName}".` });
 
     const parsed = parseOptions({ args: commandArguments, options: { ...GLOBAL_OPTIONS, ...command.options } });
+    if (parsed.values.verbose === true) setVerbosity(Verbosity.Verbose);
     if (leading.help === true || parsed.values.help === true) {
         printResult(formatCommandHelp(command));
         return ExitCode.Success;
@@ -56,18 +66,22 @@ async function runCommandLine(argv: readonly string[]): Promise<number> {
     return command.run(parsed);
 }
 
-export async function main(argv: readonly string[]): Promise<number> {
+export async function runPen(params: RunPenParams): Promise<number> {
     try {
-        return await runCommandLine(argv);
+        return await runCommandLine(params);
     } catch (error) {
         if (error instanceof PenError) {
-            printMessage(`pen: ${error.message}`);
-            if (error.hint) printMessage(error.hint);
+            printMessage(hideTokens(`pen: ${error.message}`));
+            if (error.hint) printMessage(hideTokens(error.hint));
             return error.exitCode;
         }
         const message = error instanceof Error ? (error.stack ?? error.message) : String(error);
-        printMessage(`pen: unexpected error: ${message}`);
+        printMessage(hideTokens(`pen: unexpected error: ${message}`));
         printMessage('This is a bug in pen. Please report it with the output above.');
         return ExitCode.Failure;
     }
+}
+
+export function main(argv: readonly string[]): Promise<number> {
+    return runPen({ argv, commands: COMMANDS });
 }
