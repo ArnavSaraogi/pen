@@ -4,6 +4,7 @@ export {
     hasBranch,
     hasFile,
     isTokenRefused,
+    readLatestRelease,
     readRepository,
     readTokenAccount,
     request,
@@ -13,6 +14,7 @@ export {
 export type {
     HasBranchParams,
     HasFileParams,
+    ReadLatestReleaseParams,
     ReadRepositoryParams,
     Repository,
     RequestParams,

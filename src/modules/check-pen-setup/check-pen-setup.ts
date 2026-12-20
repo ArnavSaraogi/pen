@@ -9,6 +9,7 @@ import { PenError } from '../../platform/errors/index.js';
 import { assertNever } from '../../platform/enums/index.js';
 import { secretsFile } from '../../platform/paths/index.js';
 import { DEFAULT_DOTFILES_INSTALL, findDotfiles, readConfig } from '../config/index.js';
+import { HELPER_VERSION, readToolVersions, toolsVolumeName } from '../tools-volume/index.js';
 import {
     findClaudeToken,
     findGitHubToken,
@@ -150,6 +151,39 @@ export async function checkPrograms(): Promise<readonly CheckResult[]> {
     return [checkGit(gitVersion), checkNode(process.versions.node), checkDevcontainerCli(devcontainerVersion)];
 }
 
+export async function checkToolsVolume(): Promise<readonly CheckResult[]> {
+    let versions;
+    try {
+        versions = await readToolVersions();
+    } catch (error) {
+        const failure = failureFrom(error);
+        return [{ ...failure, message: `couldn't read the ${toolsVolumeName()} volume: ${failure.message}` }];
+    }
+    if (versions?.claudeCode === undefined || versions.gh === undefined) {
+        return [
+            {
+                status: CheckStatus.Warning,
+                message: `${claude.PRODUCT_NAME} and gh for pens aren't installed yet`,
+                fix: 'pen installs them with the first pen, or run `pen update` now.',
+            },
+        ];
+    }
+    const results: CheckResult[] = [
+        {
+            status: CheckStatus.Ok,
+            message: `pens use ${claude.PRODUCT_NAME} ${versions.claudeCode} and gh ${versions.gh} (from the ${toolsVolumeName()} volume)`,
+        },
+    ];
+    if (versions.helper !== HELPER_VERSION) {
+        results.push({
+            status: CheckStatus.Warning,
+            message: "pen's helper in pens is out of date",
+            fix: 'Run `pen update`.',
+        });
+    }
+    return results;
+}
+
 async function checkGitHubToken(secrets: Secrets): Promise<CheckResult> {
     const token = findGitHubToken(secrets);
     if (token === undefined) return { status: CheckStatus.Failure, message: 'no GitHub token', fix: github.TOKEN_HELP };
@@ -274,7 +308,14 @@ export function checkDotfiles({ config }: SetupFiles): Promise<readonly CheckRes
     ]);
 }
 
-const SETUP_CHECKS: readonly SetupCheck[] = [checkPlatform, checkDocker, checkPrograms, checkTokens, checkDotfiles];
+const SETUP_CHECKS: readonly SetupCheck[] = [
+    checkPlatform,
+    checkDocker,
+    checkPrograms,
+    checkToolsVolume,
+    checkTokens,
+    checkDotfiles,
+];
 
 export async function checkPenSetup({ onResult }: CheckPenSetupParams): Promise<readonly CheckResult[]> {
     const results: CheckResult[] = [];

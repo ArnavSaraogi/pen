@@ -35,3 +35,9 @@ export interface HasFileParams {
     readonly branch: string;
     readonly path: string;
 }
+
+export interface ReadLatestReleaseParams {
+    /** GitHub allows more requests with a token. */
+    readonly token: string | undefined;
+    readonly repo: string;
+}

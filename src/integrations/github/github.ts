@@ -3,6 +3,7 @@ import { HTTP_STATUS, httpGet } from '../../platform/http/index.js';
 import type {
     HasBranchParams,
     HasFileParams,
+    ReadLatestReleaseParams,
     ReadRepositoryParams,
     Repository,
     RequestParams,
@@ -102,4 +103,11 @@ export async function hasFile({ token, repo, branch, path }: HasFileParams): Pro
     if (response.status === HTTP_STATUS.NotFound) return false;
     if (!response.ok) throw unexpectedAnswerError({ response, what: `looking for ${path} in ${repo}` });
     return true;
+}
+
+export async function readLatestRelease({ token, repo }: ReadLatestReleaseParams): Promise<string> {
+    const response = await request({ token, path: `/repos/${repo}/releases/latest` });
+    if (isTokenRefused(response)) throw tokenRefusedError(response);
+    if (!response.ok) throw unexpectedAnswerError({ response, what: `looking up the latest release of ${repo}` });
+    return ((await response.json()) as { tag_name: string }).tag_name;
 }

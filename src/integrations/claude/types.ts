@@ -8,3 +8,8 @@ export interface Token {
     readonly name: TokenName;
     readonly value: string;
 }
+
+export interface FormatInstallScriptParams {
+    readonly toolsFolder: string;
+    readonly version: string;
+}
