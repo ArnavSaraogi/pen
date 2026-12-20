@@ -1,6 +1,13 @@
-export { countUnsavedWork, describeUnsavedWork, isWorkSaved, listCloneWorktrees } from './count-unsaved-work.js';
+export {
+    countPenUnsavedWork,
+    countUnsavedWork,
+    describeUnsavedWork,
+    isWorkSaved,
+    listCloneWorktrees,
+} from './count-unsaved-work.js';
 export type {
     CloneWorktree,
+    CountPenUnsavedWorkParams,
     CountUnsavedWorkParams,
     ListCloneWorktreesParams,
     UnpushedBranch,

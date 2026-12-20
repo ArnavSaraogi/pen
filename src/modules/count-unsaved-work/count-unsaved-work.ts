@@ -1,8 +1,11 @@
 import { existsSync } from 'node:fs';
 import { isAbsolute, join, relative, resolve, sep } from 'node:path';
 import * as git from '../../integrations/git/index.js';
+import { determineWorkspaceFolder } from '../pen-docker-objects/index.js';
+import { cloneFolder, repoName } from '../pen-records/index.js';
 import type {
     CloneWorktree,
+    CountPenUnsavedWorkParams,
     CountUnsavedWorkParams,
     ListCloneWorktreesParams,
     UnpushedBranch,
@@ -78,4 +81,13 @@ export function describeUnsavedWork(work: UnsavedWork): string {
         parts.push(`${only.commits} commit${only.commits === 1 ? '' : 's'} not pushed`);
     if (work.unpushed.length > 1) parts.push(`${work.unpushed.length} branches not pushed`);
     return parts.length === 0 ? 'all pushed' : parts.join(', ');
+}
+
+export async function countPenUnsavedWork({ record, container }: CountPenUnsavedWorkParams): Promise<UnsavedWork> {
+    const clone = cloneFolder(record);
+    const workspaceFolder =
+        container === undefined
+            ? `/workspaces/${repoName(record.repo)}`
+            : await determineWorkspaceFolder({ cloneFolder: clone, containerId: container.id });
+    return countUnsavedWork({ cloneFolder: clone, workspaceFolder });
 }
