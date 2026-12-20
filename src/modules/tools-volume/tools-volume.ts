@@ -21,6 +21,8 @@ export const TOOLS_FOLDER = '/opt/pen';
 export const TOOLS_BIN_FOLDER = `${TOOLS_FOLDER}/bin`;
 export const HELPER_PATH = `${TOOLS_BIN_FOLDER}/pen-helper`;
 
+export const TOOL_NAMES: Readonly<Record<Tool, string>> = { [Tool.ClaudeCode]: claude.PRODUCT_NAME, [Tool.Gh]: 'gh' };
+
 export const TOOLS_LABEL = 'pen.tools';
 const TOOLS_LABELS: docker.Labels = { [TOOLS_LABEL]: 'true' };
 
@@ -167,7 +169,7 @@ export async function updateTools({ githubToken, onProgress }: UpdateToolsParams
         await installTools(tools);
         if (changed.length > 0) {
             writeLogEntry(
-                `updated tools: ${changed.map(({ tool, from, to }) => `${tool} ${from ?? '(none)'} -> ${to}`).join(', ')}`,
+                `updated tools: ${changed.map(({ tool, from, to }) => `${TOOL_NAMES[tool]} ${from ?? '(none)'} -> ${to}`).join(', ')}`,
             );
         }
     }
