@@ -3,7 +3,8 @@ import { chmodSync, existsSync, mkdirSync, mkdtempSync, symlinkSync, writeFileSy
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import * as docker from '../../src/integrations/docker/index.js';
-import { PenLabel } from '../../src/modules/pen-docker-objects/index.js';
+import { isClaudeRunning } from '../../src/modules/claude-in-pen/index.js';
+import { PenLabel, findMainContainer } from '../../src/modules/pen-docker-objects/index.js';
 import { HELPER_SCRIPT, TOOLS_UPDATE_JOB, TOOLS_FOLDER, TOOLS_LABEL } from '../../src/modules/tools-volume/index.js';
 import { readSecrets, type Secrets } from '../../src/modules/secrets/index.js';
 import { markDailyJobDone } from '../../src/platform/daily-jobs/index.js';
@@ -142,4 +143,14 @@ export function inspectContainer(id: string): {
     const [inspection] = JSON.parse(runDocker('inspect', id)) as ReturnType<typeof inspectContainer>[];
     if (inspection === undefined) throw new Error(`no container ${id}`);
     return inspection;
+}
+
+export async function waitUntilClaudeStops(name: string): Promise<void> {
+    const deadline = Date.now() + 30_000;
+    for (;;) {
+        const container = await findMainContainer(name);
+        if (container === undefined || !(await isClaudeRunning(container.id))) return;
+        if (Date.now() > deadline) throw new Error(`Claude didn't stop in ${name} within 30s`);
+        await new Promise((resolve) => setTimeout(resolve, 250));
+    }
 }
