@@ -14,6 +14,7 @@ export {
     runHelperContainer,
     runInContainer,
     runScriptInImage,
+    stopContainers,
 } from './docker.js';
 export {
     Access,

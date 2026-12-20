@@ -3,6 +3,7 @@ import { lsCommand } from './ls.js';
 import { newCommand } from './new.js';
 import { setupCommand } from './setup.js';
 import { shellCommand } from './shell.js';
+import { stopCommand } from './stop.js';
 import type { Command } from './types.js';
 import { updateCommand } from './update.js';
 
@@ -10,6 +11,7 @@ export const COMMANDS: readonly Command[] = [
     newCommand,
     shellCommand,
     lsCommand,
+    stopCommand,
     setupCommand,
     doctorCommand,
     updateCommand,
