@@ -1,6 +1,14 @@
 import { PenError } from '../../platform/errors/index.js';
 import { HTTP_STATUS, httpGet } from '../../platform/http/index.js';
-import type { RequestParams, TokenAccount, UnexpectedAnswerErrorParams } from './types.js';
+import type {
+    HasBranchParams,
+    HasFileParams,
+    ReadRepositoryParams,
+    Repository,
+    RequestParams,
+    TokenAccount,
+    UnexpectedAnswerErrorParams,
+} from './types.js';
 
 const GITHUB_API = 'https://api.github.com';
 
@@ -49,4 +57,49 @@ export async function readTokenAccount(token: string): Promise<TokenAccount> {
     if (!response.ok) throw unexpectedAnswerError({ response, what: "looking up the token's account" });
     const body = (await response.json()) as { login: string };
     return { login: body.login, expires: response.headers.get('github-authentication-token-expiration') ?? undefined };
+}
+
+const REPO_NAME_PART = /^[A-Za-z0-9._-]+$/;
+
+export async function readRepository({ token, repo }: ReadRepositoryParams): Promise<Repository> {
+    const withoutSuffix = repo.replace(/\.git$/, '');
+    const parts = withoutSuffix.split('/');
+    if (parts.length > 2 || parts.some((part) => !REPO_NAME_PART.test(part))) {
+        throw new PenError({
+            message: `"${repo}" isn't a GitHub repo name.`,
+            hint: 'Give it as owner/repo, or just repo for one in your account.',
+        });
+    }
+    const fullName = parts.length === 2 ? withoutSuffix : `${(await readTokenAccount(token)).login}/${withoutSuffix}`;
+
+    const response = await request({ token, path: `/repos/${fullName}` });
+    if (isTokenRefused(response)) throw tokenRefusedError(response);
+    if (response.status === HTTP_STATUS.NotFound || response.status === HTTP_STATUS.Forbidden) {
+        throw new PenError({
+            message: `can't find ${fullName} on GitHub, or the GitHub token can't reach it.`,
+            hint: 'Check the name. A fine-grained token only reaches the repos chosen when it was made: edit it at https://github.com/settings/personal-access-tokens.',
+        });
+    }
+    if (!response.ok) throw unexpectedAnswerError({ response, what: `looking up ${fullName}` });
+    const body = (await response.json()) as { full_name: string; default_branch: string };
+    return { fullName: body.full_name, defaultBranch: body.default_branch };
+}
+
+export async function hasBranch({ token, repo, branch }: HasBranchParams): Promise<boolean> {
+    const response = await request({ token, path: `/repos/${repo}/branches/${encodeURIComponent(branch)}` });
+    if (isTokenRefused(response)) throw tokenRefusedError(response);
+    if (response.status === HTTP_STATUS.NotFound) return false;
+    if (!response.ok) throw unexpectedAnswerError({ response, what: `looking up branch ${branch} of ${repo}` });
+    return true;
+}
+
+export async function hasFile({ token, repo, branch, path }: HasFileParams): Promise<boolean> {
+    const response = await request({
+        token,
+        path: `/repos/${repo}/contents/${path}?ref=${encodeURIComponent(branch)}`,
+    });
+    if (isTokenRefused(response)) throw tokenRefusedError(response);
+    if (response.status === HTTP_STATUS.NotFound) return false;
+    if (!response.ok) throw unexpectedAnswerError({ response, what: `looking for ${path} in ${repo}` });
+    return true;
 }
