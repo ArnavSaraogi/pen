@@ -1,10 +1,15 @@
 import { PenError } from '../../platform/errors/index.js';
 import { Program, runProgram, type ProgramOutput } from '../../platform/run-program/index.js';
+import { findEnumMember } from '../../platform/enums/index.js';
 import {
     Access,
+    ContainerState,
+    type Container,
     type CreateVolumeParams,
     type Labels,
+    type ListContainersParams,
     type Mount,
+    type ReadComposeModelParams,
     type RunHelperContainerParams,
     type Versions,
 } from './types.js';
@@ -101,4 +106,52 @@ export async function runHelperContainer({ labels, mounts, script, input }: RunH
         ...(input === undefined ? {} : { input }),
     });
     return output.stdout;
+}
+
+function formatLabelFilters(labels: Labels): readonly string[] {
+    return Object.entries(labels).flatMap(([key, value]) => ['--filter', `label=${key}=${value}`]);
+}
+
+function splitLines(text: string): readonly string[] {
+    return text.split('\n').filter((line) => line !== '');
+}
+
+export async function listContainers({ withLabels, labelKeys }: ListContainersParams): Promise<readonly Container[]> {
+    const format = [
+        '{{.ID}}',
+        '{{.Names}}',
+        '{{.State}}',
+        ...labelKeys.map((key) => `{{.Label ${JSON.stringify(key)}}}`),
+    ];
+    const output = await runProgram({
+        program: Program.Docker,
+        args: ['ps', '--all', '--no-trunc', ...formatLabelFilters(withLabels), '--format', format.join('\t')],
+    });
+    return splitLines(output.stdout).map((line) => {
+        const [id = '', name = '', state = '', ...values] = line.split('\t');
+        return {
+            id,
+            name,
+            state: findEnumMember({ enumObject: ContainerState, value: state }),
+            labels: Object.fromEntries(labelKeys.map((key, index) => [key, values[index] ?? ''])),
+        };
+    });
+}
+
+export async function readComposeModel({ projectName, files, folder }: ReadComposeModelParams): Promise<unknown> {
+    const output = await runProgram({
+        program: Program.Docker,
+        args: [
+            'compose',
+            '--project-name',
+            projectName,
+            ...files.flatMap((file) => ['-f', file]),
+            'config',
+            '--format',
+            'json',
+            '--no-interpolate',
+        ],
+        cwd: folder,
+    });
+    return JSON.parse(output.stdout) as unknown;
 }

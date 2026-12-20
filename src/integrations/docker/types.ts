@@ -40,3 +40,32 @@ export interface RunHelperContainerParams {
     readonly script: string;
     readonly input?: string;
 }
+
+export enum ContainerState {
+    Created = 'created',
+    Running = 'running',
+    Paused = 'paused',
+    Restarting = 'restarting',
+    Removing = 'removing',
+    Exited = 'exited',
+    Dead = 'dead',
+}
+
+export interface Container {
+    readonly id: string;
+    readonly name: string;
+    readonly state: ContainerState | undefined;
+    /** Docker gives an empty string for a label the container doesn't have. */
+    readonly labels: Labels;
+}
+
+export interface ListContainersParams {
+    readonly withLabels: Labels;
+    readonly labelKeys: readonly string[];
+}
+
+export interface ReadComposeModelParams {
+    readonly projectName: string;
+    readonly files: readonly string[];
+    readonly folder: string;
+}
