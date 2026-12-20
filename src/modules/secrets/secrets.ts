@@ -57,6 +57,17 @@ export function findClaudeToken(secrets: Secrets): claude.Token | undefined {
     return undefined;
 }
 
+export function readClaudeToken(secrets: Secrets): claude.Token {
+    const token = findClaudeToken(secrets);
+    if (token === undefined) {
+        throw new PenError({
+            message: `there's no ${claude.NAME} token in ${secretsFile()}.`,
+            hint: claude.TOKEN_HELP,
+        });
+    }
+    return token;
+}
+
 export function isSecretsFileReadableByOthers(): boolean {
     try {
         return (statSync(secretsFile()).mode & 0o077) !== 0;

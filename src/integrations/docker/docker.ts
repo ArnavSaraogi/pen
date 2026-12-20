@@ -248,3 +248,36 @@ export async function runScriptInImage({ image, labels, script, args }: RunScrip
 export function runInContainer({ containerId, command }: RunInContainerParams): Promise<ProgramOutput> {
     return runProgram({ program: Program.Docker, args: ['exec', containerId, ...command], isFailureAllowed: true });
 }
+
+async function listObjectIds({
+    listCommand,
+    labels,
+}: {
+    listCommand: readonly string[];
+    labels: Labels;
+}): Promise<readonly string[]> {
+    const output = await runProgram({ program: Program.Docker, args: [...listCommand, ...formatLabelFilters(labels)] });
+    return [...new Set(splitLines(output.stdout))];
+}
+
+/** `docker images` lists the newest first, and an image can't be deleted before the images built on it. */
+export async function deleteObjects(labels: Labels): Promise<void> {
+    const containers = await listObjectIds({ listCommand: ['ps', '--all', '--quiet', '--no-trunc'], labels });
+    if (containers.length > 0) {
+        await runProgram({ program: Program.Docker, args: ['rm', '--force', '--volumes', ...containers] });
+    }
+    const networks = await listObjectIds({ listCommand: ['network', 'ls', '--quiet', '--no-trunc'], labels });
+    if (networks.length > 0) await runProgram({ program: Program.Docker, args: ['network', 'rm', ...networks] });
+    const volumes = await listObjectIds({ listCommand: ['volume', 'ls', '--quiet'], labels });
+    if (volumes.length > 0)
+        await runProgram({ program: Program.Docker, args: ['volume', 'rm', '--force', ...volumes] });
+    const listImages = (): Promise<readonly string[]> =>
+        listObjectIds({ listCommand: ['images', '--quiet', '--no-trunc'], labels });
+    for (const image of await listImages()) {
+        await runProgram({ program: Program.Docker, args: ['image', 'rm', '--force', image], isFailureAllowed: true });
+    }
+    const left = await listImages();
+    if (left.length > 0) {
+        await runProgram({ program: Program.Docker, args: ['image', 'rm', '--force', ...left] });
+    }
+}

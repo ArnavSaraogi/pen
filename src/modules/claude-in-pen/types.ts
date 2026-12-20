@@ -6,9 +6,8 @@ export enum OpenClaudeStep {
     Opening = 'opening-claude',
 }
 
-export interface OpenClaudeProgress {
-    readonly step: OpenClaudeStep;
-}
+export type OpenClaudeProgress =
+    { readonly step: OpenClaudeStep.NoChatYet; readonly name: string } | { readonly step: OpenClaudeStep.Opening };
 
 export interface OpenClaudeParams {
     readonly started: StartedContainer;
