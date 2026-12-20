@@ -1,3 +1,4 @@
+import * as claude from '../../integrations/claude/index.js';
 import * as devcontainer from '../../integrations/devcontainer/index.js';
 import * as git from '../../integrations/git/index.js';
 import type { ProgramOutput } from '../../platform/run-program/index.js';
@@ -18,6 +19,7 @@ export function penDevcontainerTarget(pen: PenReference): devcontainer.Target {
 
 export async function determinePenEnvironment({
     secrets,
+    home,
     dotfiles,
 }: DeterminePenEnvironmentParams): Promise<Readonly<Record<string, string>>> {
     const identity = dotfiles === undefined ? await git.findHostIdentity() : undefined;
@@ -28,7 +30,11 @@ export async function determinePenEnvironment({
                   { key: 'user.name', value: identity.name },
                   { key: 'user.email', value: identity.email },
               ];
-    return { ...secrets, ...git.credentialEnvironment({ token: undefined, extraSettings: identitySettings }) };
+    return {
+        ...secrets,
+        ...git.credentialEnvironment({ token: undefined, extraSettings: identitySettings }),
+        ...claude.environment(home),
+    };
 }
 
 export function runInPen({

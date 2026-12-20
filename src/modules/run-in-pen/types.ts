@@ -6,6 +6,7 @@ export type PenReference = Pick<PenRecord, 'name' | 'repo'>;
 
 export interface DeterminePenEnvironmentParams {
     readonly secrets: Secrets;
+    readonly home: string;
     readonly dotfiles: Dotfiles | undefined;
 }
 

@@ -109,3 +109,8 @@ export enum InspectedKind {
     Image = 'image',
     Container = 'container',
 }
+
+export interface RunInContainerParams {
+    readonly containerId: string;
+    readonly command: readonly string[];
+}

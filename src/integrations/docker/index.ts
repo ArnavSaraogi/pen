@@ -11,6 +11,7 @@ export {
     readComposeModel,
     readVersions,
     runHelperContainer,
+    runInContainer,
     runScriptInImage,
 } from './docker.js';
 export {
@@ -29,6 +30,7 @@ export {
     type Mount,
     type ReadComposeModelParams,
     type RunHelperContainerParams,
+    type RunInContainerParams,
     type RunScriptInImageParams,
     type Versions,
 } from './types.js';
