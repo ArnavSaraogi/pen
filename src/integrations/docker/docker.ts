@@ -4,13 +4,20 @@ import { findEnumMember } from '../../platform/enums/index.js';
 import {
     Access,
     ContainerState,
+    InspectedKind,
+    type AddImageLabelsParams,
     type Container,
+    type ContainerDetails,
+    type ContainerMount,
     type CreateVolumeParams,
+    type DeleteImageParams,
+    type ImageDetails,
     type Labels,
     type ListContainersParams,
     type Mount,
     type ReadComposeModelParams,
     type RunHelperContainerParams,
+    type RunScriptInImageParams,
     type Versions,
 } from './types.js';
 
@@ -62,7 +69,10 @@ function formatMountArgument(mount: Mount): string {
 }
 
 function parseLabels(json: string): Labels {
-    const parsed: unknown = JSON.parse(json);
+    return checkLabels(JSON.parse(json));
+}
+
+function checkLabels(parsed: unknown): Labels {
     if (parsed === null || typeof parsed !== 'object') return {};
     return Object.fromEntries(
         Object.entries(parsed).filter((entry): entry is [string, string] => typeof entry[1] === 'string'),
@@ -154,4 +164,82 @@ export async function readComposeModel({ projectName, files, folder }: ReadCompo
         cwd: folder,
     });
     return JSON.parse(output.stdout) as unknown;
+}
+
+async function findInspection({
+    kind,
+    ref,
+}: {
+    kind: 'image' | 'container';
+    ref: string;
+}): Promise<Record<string, unknown> | undefined> {
+    const output = await runProgram({ program: Program.Docker, args: [kind, 'inspect', ref], isFailureAllowed: true });
+    if (output.exitCode !== 0) {
+        if (/no such/i.test(output.stderr)) return undefined;
+        throw new PenError({
+            message: `couldn't inspect the Docker ${kind} ${ref}: ${output.stderr.trim()}`,
+            hint: DOCKER_HINT,
+        });
+    }
+    const [inspection] = JSON.parse(output.stdout) as Record<string, unknown>[];
+    return inspection;
+}
+
+function readConfigSection(inspection: Record<string, unknown>): { labels: Labels; user: string } {
+    const config = (inspection.Config ?? {}) as { Labels?: unknown; User?: unknown };
+    return { labels: checkLabels(config.Labels), user: typeof config.User === 'string' ? config.User : '' };
+}
+
+export async function findImageDetails(ref: string): Promise<ImageDetails | undefined> {
+    const inspection = await findInspection({ kind: InspectedKind.Image, ref });
+    return inspection === undefined ? undefined : readConfigSection(inspection);
+}
+
+export async function findContainerDetails(id: string): Promise<ContainerDetails | undefined> {
+    const inspection = await findInspection({ kind: InspectedKind.Container, ref: id });
+    if (inspection === undefined) return undefined;
+    const mounts: ContainerMount[] = [];
+    for (const mount of (inspection.Mounts ?? []) as { Name?: unknown; Source?: unknown; Destination?: unknown }[]) {
+        const source = typeof mount.Name === 'string' && mount.Name !== '' ? mount.Name : mount.Source;
+        if (typeof source === 'string' && typeof mount.Destination === 'string') {
+            mounts.push({ source, destination: mount.Destination });
+        }
+    }
+    return {
+        ...readConfigSection(inspection),
+        mounts,
+        imageId: typeof inspection.Image === 'string' ? inspection.Image : '',
+    };
+}
+
+export async function addImageLabels({ image, labels, logFile }: AddImageLabelsParams): Promise<void> {
+    await runProgram({
+        program: Program.Docker,
+        args: ['build', ...formatLabelArguments(labels), '--tag', image, '-'],
+        input: `FROM ${image}\n`,
+        logFile,
+    });
+}
+
+export async function deleteImage({ image, logFile }: DeleteImageParams): Promise<void> {
+    await runProgram({ program: Program.Docker, args: ['image', 'rm', image], logFile });
+}
+
+export async function runScriptInImage({ image, labels, script, args }: RunScriptInImageParams): Promise<string> {
+    const output = await runProgram({
+        program: Program.Docker,
+        args: [
+            'run',
+            '--rm',
+            ...formatLabelArguments(labels),
+            '--entrypoint',
+            'sh',
+            image,
+            '-c',
+            script,
+            'sh',
+            ...args,
+        ],
+    });
+    return output.stdout;
 }

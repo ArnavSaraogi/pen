@@ -1,5 +1,6 @@
+import { basename } from 'node:path';
 import * as docker from '../../integrations/docker/index.js';
-import { PenLabel, type PenContainer } from './types.js';
+import { PenLabel, type DetermineWorkspaceFolderParams, type PenContainer } from './types.js';
 
 const MAIN_VALUE = 'true';
 
@@ -37,4 +38,18 @@ export async function findMainContainer(name: string): Promise<PenContainer | un
 
 export function isContainerRunning(container: PenContainer): boolean {
     return container.state === docker.ContainerState.Running;
+}
+
+export async function determineWorkspaceFolder({
+    cloneFolder,
+    containerId,
+}: DetermineWorkspaceFolderParams): Promise<string> {
+    const details = await docker.findContainerDetails(containerId);
+    let best: { source: string; destination: string } | undefined;
+    for (const { source, destination } of details?.mounts ?? []) {
+        const holdsClone = cloneFolder === source || cloneFolder.startsWith(`${source}/`);
+        if (holdsClone && source.length > (best?.source.length ?? -1)) best = { source, destination };
+    }
+    if (best === undefined) return `/workspaces/${basename(cloneFolder)}`;
+    return best.destination + cloneFolder.slice(best.source.length);
 }

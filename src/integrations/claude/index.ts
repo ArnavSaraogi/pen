@@ -1,4 +1,5 @@
 export {
+    FOLDER_IN_HOME,
     PRODUCT_NAME,
     PROGRAM,
     TOKEN_HELP,
