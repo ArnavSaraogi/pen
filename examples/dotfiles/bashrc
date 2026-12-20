@@ -1,0 +1,3 @@
+# Your shell settings, for pen shell. Keep them container-safe.
+alias gs='git status --short'
+alias t='npm test'
