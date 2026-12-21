@@ -24,3 +24,24 @@ export interface RunHostGitParams {
     readonly args: readonly string[];
     readonly folder: string;
 }
+
+export interface WorktreeLink {
+    readonly gitFolder: string;
+    readonly dotGitPath: string;
+}
+
+export interface CountChangedFilesParams {
+    readonly folder: string;
+    readonly worktree?: { readonly gitFolder: string; readonly path: string };
+    readonly excludedPaths?: readonly string[];
+}
+
+export interface CountUnpushedCommitsParams {
+    readonly folder: string;
+    readonly branch: string;
+}
+
+export interface CountDetachedHeadCommitsParams {
+    readonly folder: string;
+    readonly gitFolder?: string;
+}
