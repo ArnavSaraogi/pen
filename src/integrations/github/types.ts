@@ -12,3 +12,26 @@ export interface UnexpectedAnswerErrorParams {
     readonly response: Response;
     readonly what: string;
 }
+
+export interface Repository {
+    readonly fullName: string;
+    readonly defaultBranch: string;
+}
+
+export interface ReadRepositoryParams {
+    readonly token: string;
+    readonly repo: string;
+}
+
+export interface HasBranchParams {
+    readonly token: string;
+    readonly repo: string;
+    readonly branch: string;
+}
+
+export interface HasFileParams {
+    readonly token: string;
+    readonly repo: string;
+    readonly branch: string;
+    readonly path: string;
+}
