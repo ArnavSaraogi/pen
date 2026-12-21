@@ -1,0 +1,13 @@
+// A Compose devcontainer config that works with pen: the app, plus a Postgres
+// database. Each pen gets its own database, and `pen rm` deletes it.
+// Copy the .devcontainer folder into your repo and change what you need.
+{
+    "name": "my-app",
+    "dockerComposeFile": "docker-compose.yml",
+    // The service Claude runs in.
+    "service": "app",
+    "workspaceFolder": "/workspaces/${localWorkspaceFolderBasename}",
+    // Not root: Claude refuses to skip permission prompts as root.
+    "remoteUser": "node",
+    "postCreateCommand": "npm install"
+}

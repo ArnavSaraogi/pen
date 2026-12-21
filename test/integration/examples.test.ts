@@ -1,0 +1,76 @@
+import { execFileSync, spawnSync } from 'node:child_process';
+import { cpSync, mkdtempSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import * as devcontainer from '../../src/integrations/devcontainer/index.js';
+import { findMainContainer } from '../../src/modules/pen-docker-objects/index.js';
+import { configFile } from '../../src/platform/paths/index.js';
+import { PLAYGROUND, deleteLabelled, useRealSecrets, useStubTools } from './helpers.js';
+import { openTerminal, type Terminal } from './terminal.js';
+
+const examples = join(import.meta.dirname, '..', '..', 'examples');
+const name = `test-ex-${Math.random().toString(36).slice(2, 7)}`;
+let terminal: Terminal | undefined;
+
+beforeAll(async () => {
+    useRealSecrets();
+    await useStubTools();
+});
+afterAll(() => {
+    terminal?.close();
+    deleteLabelled(name);
+});
+
+describe('the example devcontainer configs', () => {
+    it.each([
+        ['image', 'image'],
+        ['compose', 'dockerComposeFile'],
+    ])('%s is a config the devcontainer CLI reads', async (example, key) => {
+        const { configuration } = await devcontainer.readRepoConfiguration({
+            workspaceFolder: join(examples, example),
+            composeProjectName: 'pen-test-examples',
+        });
+        expect(configuration[key]).toBeDefined();
+        expect(configuration.remoteUser).toBe('node');
+    });
+});
+
+describe('the example dotfiles', () => {
+    it('install in a new pen, and installing again changes nothing', async () => {
+        const dotfiles = join(mkdtempSync(join(tmpdir(), 'pen-dotfiles-')), 'dotfiles');
+        cpSync(join(examples, 'dotfiles'), dotfiles, { recursive: true });
+        writeFileSync(configFile(), JSON.stringify({ dotfiles: { path: dotfiles } }));
+
+        terminal = openTerminal({
+            session: `pen-test-${name}`,
+            penArgs: ['new', PLAYGROUND, name, '--from', 'simple'],
+        });
+        expect(await terminal.waitFor('stub claude is open')).toContain('installing your dotfiles...');
+
+        const container = (await findMainContainer(name))?.id ?? '';
+        const runInPen = (script: string): string =>
+            execFileSync(
+                'docker',
+                ['exec', '-u', 'node', '-e', 'CLAUDE_CONFIG_DIR=/home/node/.claude', container, 'sh', '-c', script],
+                { encoding: 'utf8' },
+            ).trim();
+        expect(runInPen('readlink ~/.gitconfig')).toBe('/home/node/dotfiles/gitconfig');
+        expect(runInPen('readlink ~/.claude/CLAUDE.md')).toBe('/home/node/dotfiles/claude/CLAUDE.md');
+        expect(
+            runInPen(
+                'test -f ~/.claude/settings.json && ! test -L ~/.claude/settings.json && cat ~/.claude/settings.json',
+            ),
+        ).toContain('"model"');
+        expect(runInPen('cd /workspaces/pen-playground && git config user.name')).toBe('Your Name');
+        expect(runInPen('grep -c bashrc.mine ~/.bashrc')).toBe('1');
+
+        runInPen('echo "{}" > ~/.claude/settings.json && cd ~/dotfiles && ./install.sh');
+        expect(runInPen('grep -c bashrc.mine ~/.bashrc')).toBe('1');
+        expect(runInPen('cat ~/.claude/settings.json')).toBe('{}');
+        const alias = spawnSync('docker', ['exec', '-u', 'node', container, 'bash', '-ic', 'alias gs'], {
+            encoding: 'utf8',
+        });
+        expect(alias.stdout).toContain('git status --short');
+    }, 600_000);
+});
