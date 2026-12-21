@@ -1,0 +1,37 @@
+{
+    "name": "pen",
+    "version": "0.1.0",
+    "description": "Run coding agents in isolated containers, one per task, each with its own clone of a repo.",
+    "private": true,
+    "license": "UNLICENSED",
+    "type": "module",
+    "bin": {
+        "pen": "bin/pen.js"
+    },
+    "files": [
+        "bin",
+        "dist"
+    ],
+    "engines": {
+        "node": ">=22.12"
+    },
+    "scripts": {
+        "build": "tsc -p tsconfig.build.json",
+        "typecheck": "tsc -p tsconfig.json",
+        "lint": "eslint .",
+        "format": "prettier --write .",
+        "format:check": "prettier --check .",
+        "test": "vitest run src",
+        "test:integration": "vitest run test/integration --no-file-parallelism",
+        "pretest:integration": "npm run build"
+    },
+    "devDependencies": {
+        "@eslint/js": "10.0.1",
+        "@types/node": "22.20.8",
+        "eslint": "10.17.0",
+        "prettier": "3.10.3",
+        "typescript": "6.0.3",
+        "typescript-eslint": "8.76.0",
+        "vitest": "5.1.2"
+    }
+}
