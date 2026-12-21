@@ -281,3 +281,7 @@ export async function deleteObjects(labels: Labels): Promise<void> {
         await runProgram({ program: Program.Docker, args: ['image', 'rm', '--force', ...left] });
     }
 }
+
+export async function stopContainers(ids: readonly string[]): Promise<void> {
+    if (ids.length > 0) await runProgram({ program: Program.Docker, args: ['stop', '--timeout', '5', ...ids] });
+}
