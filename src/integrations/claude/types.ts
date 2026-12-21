@@ -13,3 +13,14 @@ export interface FormatInstallScriptParams {
     readonly toolsFolder: string;
     readonly version: string;
 }
+
+export enum ChatMode {
+    New = 'new',
+    Continue = 'continue',
+    Pick = 'pick',
+}
+
+export interface HasChatParams {
+    readonly claudeFolder: string;
+    readonly workspaceFolder: string;
+}

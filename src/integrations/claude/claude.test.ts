@@ -1,7 +1,10 @@
+import { mkdirSync, mkdtempSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { PenError } from '../../platform/errors/index.js';
-import { checkToken, identifyToken } from './claude.js';
-import { TokenName } from './types.js';
+import { chatsFolder, checkToken, environment, formatArguments, hasChat, identifyToken } from './claude.js';
+import { ChatMode, TokenName } from './types.js';
 
 afterEach(() => {
     vi.unstubAllGlobals();
@@ -33,5 +36,44 @@ describe('Claude tokens', () => {
         expect(error).toBeInstanceOf(PenError);
         expect((error as PenError).message).toContain('refused the Claude token (HTTP 401)');
         expect((error as PenError).hint).toContain('setup-token');
+    });
+});
+
+describe("Claude's chats", () => {
+    it('are kept per folder, with every character but letters and digits as -', () => {
+        expect(chatsFolder({ claudeFolder: '/c', workspaceFolder: '/workspaces/pen-playground' })).toBe(
+            '/c/projects/-workspaces-pen-playground',
+        );
+        expect(chatsFolder({ claudeFolder: '/c', workspaceFolder: '/workspaces/my_app.v2' })).toBe(
+            '/c/projects/-workspaces-my-app-v2',
+        );
+    });
+
+    it('count only when a chat file is there', () => {
+        const claudeFolder = mkdtempSync(join(tmpdir(), 'pen-chats-'));
+        const workspaceFolder = '/workspaces/app';
+        const chats = chatsFolder({ claudeFolder, workspaceFolder });
+        expect(hasChat({ claudeFolder, workspaceFolder })).toBe(false);
+        mkdirSync(join(chats, 'memory'), { recursive: true });
+        expect(hasChat({ claudeFolder, workspaceFolder })).toBe(false);
+        writeFileSync(join(chats, '22f098f2.jsonl'), '{}\n');
+        expect(hasChat({ claudeFolder, workspaceFolder })).toBe(true);
+        expect(hasChat({ claudeFolder, workspaceFolder: '/workspaces/other' })).toBe(false);
+    });
+});
+
+describe('starting Claude', () => {
+    it('skips permission prompts, and continues or picks a chat', () => {
+        const base = ['--dangerously-skip-permissions', '--settings', '{"skipDangerousModePermissionPrompt":true}'];
+        expect(formatArguments(ChatMode.New)).toEqual(base);
+        expect(formatArguments(ChatMode.Continue)).toEqual([...base, '--continue']);
+        expect(formatArguments(ChatMode.Pick)).toEqual([...base, '--resume']);
+    });
+
+    it("keeps Claude's state in the Claude folder, with its updater off", () => {
+        expect(environment('/home/node')).toEqual({
+            CLAUDE_CONFIG_DIR: '/home/node/.claude',
+            DISABLE_AUTOUPDATER: '1',
+        });
     });
 });

@@ -1,8 +1,11 @@
 import { PenError } from '../../platform/errors/index.js';
 import { assertNever } from '../../platform/enums/index.js';
 import { HTTP_STATUS, httpGet } from '../../platform/http/index.js';
-import { TokenName, type FormatInstallScriptParams, type Token } from './types.js';
+import { readdirSync } from 'node:fs';
+import { join } from 'node:path';
+import { ChatMode, TokenName, type FormatInstallScriptParams, type HasChatParams, type Token } from './types.js';
 
+export const NAME = 'Claude';
 export const PRODUCT_NAME = 'Claude Code';
 
 export const TOKEN_NAMES: readonly TokenName[] = [TokenName.OauthToken, TokenName.ApiKey];
@@ -87,4 +90,41 @@ touch "${toolsFolder}/claude/$installed"
 rm -rf "$home"
 echo "$installed"
 `;
+}
+
+/** CLAUDE_CONFIG_DIR keeps all of Claude's state in that folder, .claude.json included. */
+export function environment(home: string): Readonly<Record<string, string>> {
+    return { CLAUDE_CONFIG_DIR: `${home}/${FOLDER_IN_HOME}`, DISABLE_AUTOUPDATER: '1' };
+}
+
+export function formatArguments(chatMode: ChatMode): readonly string[] {
+    const args = [
+        '--dangerously-skip-permissions',
+        '--settings',
+        JSON.stringify({ skipDangerousModePermissionPrompt: true }),
+    ];
+    switch (chatMode) {
+        case ChatMode.New:
+            return args;
+        case ChatMode.Continue:
+            return [...args, '--continue'];
+        case ChatMode.Pick:
+            return [...args, '--resume'];
+        default:
+            return assertNever(chatMode);
+    }
+}
+
+/** Claude's own layout: projects/, then the folder's path with every character but letters and digits as -. */
+export function chatsFolder({ claudeFolder, workspaceFolder }: HasChatParams): string {
+    return join(claudeFolder, 'projects', workspaceFolder.replace(/[^a-zA-Z0-9]/g, '-'));
+}
+
+/** Without a chat, `claude --continue` stops with "No conversation found to continue". */
+export function hasChat(params: HasChatParams): boolean {
+    try {
+        return readdirSync(chatsFolder(params)).some((file) => file.endsWith('.jsonl'));
+    } catch {
+        return false;
+    }
 }

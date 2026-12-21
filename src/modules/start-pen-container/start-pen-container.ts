@@ -219,13 +219,13 @@ export async function startPenContainer({
     const { name } = record;
     const clone = cloneFolder(record);
     const dotfiles = findDotfiles(config);
-    const environment = await determinePenEnvironment({ secrets, dotfiles });
     const isDotfilesPending = record.image === undefined;
     const existing = await findMainContainer(name);
 
     if (existing !== undefined && isContainerRunning(existing) && !isDotfilesPending) {
         const user = await readContainerUser({ name, containerId: existing.id });
         const workspaceFolder = await determineWorkspaceFolder({ cloneFolder: clone, containerId: existing.id });
+        const environment = await determinePenEnvironment({ secrets, home: user.home, dotfiles });
         return { containerId: existing.id, record, ...user, workspaceFolder, environment };
     }
 
@@ -252,6 +252,7 @@ export async function startPenContainer({
             logFile: buildLogFile,
         });
         const workspaceFolder = await determineWorkspaceFolder({ cloneFolder: clone, containerId });
+        const environment = await determinePenEnvironment({ secrets, home: user.home, dotfiles });
 
         if ((existing === undefined || isDotfilesPending) && dotfiles !== undefined) {
             onProgress({ step: StartPenContainerStep.InstallingDotfiles });

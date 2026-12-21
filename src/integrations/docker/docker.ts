@@ -17,6 +17,7 @@ import {
     type Mount,
     type ReadComposeModelParams,
     type RunHelperContainerParams,
+    type RunInContainerParams,
     type RunScriptInImageParams,
     type Versions,
 } from './types.js';
@@ -242,4 +243,8 @@ export async function runScriptInImage({ image, labels, script, args }: RunScrip
         ],
     });
     return output.stdout;
+}
+
+export function runInContainer({ containerId, command }: RunInContainerParams): Promise<ProgramOutput> {
+    return runProgram({ program: Program.Docker, args: ['exec', containerId, ...command], isFailureAllowed: true });
 }
