@@ -1,3 +1,6 @@
+import type { PenContainer } from '../pen-docker-objects/index.js';
+import type { PenRecord } from '../pen-records/index.js';
+
 export interface UnpushedBranch {
     readonly branch: string;
     readonly commits: number;
@@ -19,3 +22,8 @@ export interface CountUnsavedWorkParams {
 }
 
 export type ListCloneWorktreesParams = CountUnsavedWorkParams;
+
+export interface CountPenUnsavedWorkParams {
+    readonly record: PenRecord;
+    readonly container: PenContainer | undefined;
+}

@@ -10,3 +10,8 @@ export interface SignalListener {
     receivedSignal(): NodeJS.Signals | undefined;
     stop(): void;
 }
+
+export interface FormatTimeAgoParams {
+    readonly then: Date;
+    readonly now: Date;
+}

@@ -1,7 +1,8 @@
 import { doctorCommand } from './doctor.js';
+import { lsCommand } from './ls.js';
 import { newCommand } from './new.js';
 import { setupCommand } from './setup.js';
 import type { Command } from './types.js';
 import { updateCommand } from './update.js';
 
-export const COMMANDS: readonly Command[] = [newCommand, setupCommand, doctorCommand, updateCommand];
+export const COMMANDS: readonly Command[] = [newCommand, lsCommand, setupCommand, doctorCommand, updateCommand];
