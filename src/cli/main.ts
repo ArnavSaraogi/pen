@@ -10,6 +10,7 @@ import {
 import { COMMANDS, type Command } from './commands/index.js';
 import { printMessage, printResult } from './terminal/index.js';
 import { ExitCode, PenError, UsageError } from '../platform/errors/index.js';
+import { setLogCommandLine, writeLogEntry } from '../platform/log/index.js';
 import { Verbosity, setVerbosity } from '../platform/verbosity/index.js';
 import { hideTokens } from '../platform/hide-tokens/index.js';
 
@@ -67,17 +68,20 @@ async function runCommandLine({ argv, commands }: RunPenParams): Promise<number>
 }
 
 export async function runPen(params: RunPenParams): Promise<number> {
+    setLogCommandLine(params.argv);
     try {
         return await runCommandLine(params);
     } catch (error) {
         if (error instanceof PenError) {
             printMessage(hideTokens(`pen: ${error.message}`));
             if (error.hint) printMessage(hideTokens(error.hint));
+            if (!(error instanceof UsageError)) writeLogEntry(`error: ${error.message}`);
             return error.exitCode;
         }
         const message = error instanceof Error ? (error.stack ?? error.message) : String(error);
         printMessage(hideTokens(`pen: unexpected error: ${message}`));
         printMessage('This is a bug in pen. Please report it with the output above.');
+        writeLogEntry(`error: ${error instanceof Error ? error.message : String(error)}`);
         return ExitCode.Failure;
     }
 }

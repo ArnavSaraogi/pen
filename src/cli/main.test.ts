@@ -1,5 +1,7 @@
+import { existsSync, readFileSync } from 'node:fs';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { PenError } from '../platform/errors/index.js';
+import { logFile } from '../platform/paths/index.js';
 import { Verbosity, isVerbose, setVerbosity } from '../platform/verbosity/index.js';
 import { HIDDEN_TOKEN } from '../platform/hide-tokens/index.js';
 import { main, runPen } from './main.js';
@@ -80,15 +82,20 @@ describe('errors and --verbose', () => {
         setVerbosity(Verbosity.Quiet);
     });
 
-    it('prints what went wrong and what to do next, without tokens', async () => {
+    it('prints what went wrong and what to do next, and records it in pen.log, without tokens', async () => {
         expect(await runPen({ argv: ['test-fail'], commands })).toBe(1);
         expect(stderr).toBe(`pen: the token ${HIDDEN_TOKEN} was refused.\nRun \`pen setup\`.\n`);
+        const log = readFileSync(logFile(), 'utf8');
+        expect(log).toContain(`pen test-fail: error: the token ${HIDDEN_TOKEN} was refused.`);
+        expect(log).not.toContain(token);
     });
 
-    it('refuses the wrong number of arguments, with the usage', async () => {
+    it("refuses the wrong number of arguments, with the usage, and doesn't record it in pen.log", async () => {
+        const before = existsSync(logFile()) ? readFileSync(logFile(), 'utf8') : '';
         expect(await runPen({ argv: ['test-fail', 'extra'], commands })).toBe(2);
         expect(stderr).toContain('wrong number of arguments');
         expect(stderr).toContain('Usage: pen test-fail');
+        expect(existsSync(logFile()) ? readFileSync(logFile(), 'utf8') : '').toBe(before);
     });
 
     it('takes --verbose before or after the command', async () => {
