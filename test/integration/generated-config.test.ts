@@ -17,7 +17,7 @@ async function preparePen({ name, branch }: { name: string; branch: string }): P
     return cloneFolder(record);
 }
 
-describe("the generated config for pen-playground's branches", () => {
+describe("the generated config for the playground repo's branches", () => {
     it("points the simple branch's image config at pen's image", async () => {
         const clone = await preparePen({ name: 'config-simple', branch: 'simple' });
         const repoConfig = await readRepoConfig({ name: 'config-simple', cloneFolder: clone });

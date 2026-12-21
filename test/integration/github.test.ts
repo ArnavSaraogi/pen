@@ -1,16 +1,14 @@
 import { beforeAll, describe, expect, it } from 'vitest';
 import * as github from '../../src/integrations/github/index.js';
 import { readGitHubToken } from '../../src/modules/secrets/index.js';
-import { PLAYGROUND, useRealSecrets } from './helpers.js';
+import { PLAYGROUND, PLAYGROUND_REPO_NAME, useRealSecrets } from './helpers.js';
 
 let token: string;
 beforeAll(() => {
     token = readGitHubToken(useRealSecrets());
 });
 
-const repoName = PLAYGROUND.split('/')[1] ?? '';
-
-describe('GitHub lookups on pen-playground', () => {
+describe('GitHub lookups on the playground repo', () => {
     it('finds the repo by owner/repo, with its default branch', async () => {
         expect(await github.readRepository({ token, repo: PLAYGROUND })).toEqual({
             fullName: PLAYGROUND,
@@ -20,7 +18,9 @@ describe('GitHub lookups on pen-playground', () => {
 
     it("takes a bare name as a repo in the token's account", async () => {
         const { login } = await github.readTokenAccount(token);
-        expect((await github.readRepository({ token, repo: repoName })).fullName).toBe(`${login}/${repoName}`);
+        expect((await github.readRepository({ token, repo: PLAYGROUND_REPO_NAME })).fullName).toBe(
+            `${login}/${PLAYGROUND_REPO_NAME}`,
+        );
     });
 
     it("says when a repo can't be found or reached", async () => {

@@ -7,6 +7,7 @@ import { cloneFolder, findPenRecord, penPaths } from '../../src/modules/pen-reco
 import { logFile } from '../../src/platform/paths/index.js';
 import {
     PLAYGROUND,
+    PLAYGROUND_WORKSPACE,
     deleteLabelled,
     listLabelled,
     useRealSecrets,
@@ -91,7 +92,7 @@ describe('pen rm', () => {
             container?.id ?? '',
             'sh',
             '-c',
-            'mkdir -p /workspaces/pen-playground/root-only && touch /workspaces/pen-playground/root-only/file',
+            `mkdir -p ${PLAYGROUND_WORKSPACE}/root-only && touch ${PLAYGROUND_WORKSPACE}/root-only/file`,
         ]);
 
         const result = runPen('rm', name, '--force');

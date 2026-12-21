@@ -10,7 +10,20 @@ import { readSecrets, type Secrets } from '../../src/modules/secrets/index.js';
 import { markDailyJobDone } from '../../src/platform/daily-jobs/index.js';
 import { secretsFile } from '../../src/platform/paths/index.js';
 
-export const PLAYGROUND = process.env.PEN_PLAYGROUND ?? 'ArnavSaraogi/pen-playground';
+function readPlayground(): string {
+    const repo = process.env.PEN_PLAYGROUND;
+    if (repo === undefined || repo === '') {
+        throw new Error(
+            'integration tests need PEN_PLAYGROUND=owner/repo: a GitHub repo your token can reach, with a `main` branch set up like examples/compose and a `simple` branch set up like examples/image.',
+        );
+    }
+    return repo;
+}
+
+export const PLAYGROUND = readPlayground();
+export const PLAYGROUND_REPO_NAME = PLAYGROUND.split('/').at(-1) ?? '';
+export const PLAYGROUND_WORKSPACE = `/workspaces/${PLAYGROUND_REPO_NAME}`;
+export const PLAYGROUND_PROMPT = new RegExp(`${PLAYGROUND_REPO_NAME.replaceAll('.', '\\.')}.*\\$\\s*$`, 'm');
 
 export function useRealSecrets(): Secrets {
     const real = process.env.PEN_TEST_REAL_SECRETS ?? '';

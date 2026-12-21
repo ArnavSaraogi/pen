@@ -8,7 +8,14 @@ import { findMainContainer, listRunningPenNames } from '../../src/modules/pen-do
 import { cloneFolder, findPenRecord, penPaths } from '../../src/modules/pen-records/index.js';
 import { readGitHubToken, readSecrets } from '../../src/modules/secrets/index.js';
 import { configFile } from '../../src/platform/paths/index.js';
-import { PLAYGROUND, deleteLabelled, useRealSecrets, useStubTools, waitUntilClaudeStops } from './helpers.js';
+import {
+    PLAYGROUND,
+    PLAYGROUND_WORKSPACE,
+    deleteLabelled,
+    useRealSecrets,
+    useStubTools,
+    waitUntilClaudeStops,
+} from './helpers.js';
 import { PEN, openTerminal, type Terminal } from './terminal.js';
 
 const suffix = Math.random().toString(36).slice(2, 7);
@@ -148,7 +155,7 @@ describe('pen resume', () => {
         const container = await findMainContainer(name);
         expect(container?.id).not.toBe(old?.id);
         writeFileSync(join(cloneFolder({ name, repo: PLAYGROUND }), `marker-${suffix}`), '');
-        const listing = execFileSync('docker', ['exec', container?.id ?? '', 'ls', '/workspaces/pen-playground'], {
+        const listing = execFileSync('docker', ['exec', container?.id ?? '', 'ls', PLAYGROUND_WORKSPACE], {
             encoding: 'utf8',
         });
         expect(listing).toContain(`marker-${suffix}`);

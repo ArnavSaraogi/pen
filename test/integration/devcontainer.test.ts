@@ -5,7 +5,7 @@ import { beforeAll, describe, expect, it } from 'vitest';
 import * as devcontainer from '../../src/integrations/devcontainer/index.js';
 import * as git from '../../src/integrations/git/index.js';
 import { readGitHubToken } from '../../src/modules/secrets/index.js';
-import { PLAYGROUND, useRealSecrets } from './helpers.js';
+import { PLAYGROUND, PLAYGROUND_REPO_NAME, useRealSecrets } from './helpers.js';
 
 let token: string;
 beforeAll(() => {
@@ -13,12 +13,12 @@ beforeAll(() => {
 });
 
 async function cloneBranch(branch: string): Promise<string> {
-    const folder = join(mkdtempSync(join(tmpdir(), 'pen-devcontainer-')), 'pen-playground');
+    const folder = join(mkdtempSync(join(tmpdir(), 'pen-devcontainer-')), PLAYGROUND_REPO_NAME);
     await git.cloneRepository({ token, repo: PLAYGROUND, branch, folder });
     return folder;
 }
 
-describe("reading pen-playground's devcontainer configs", () => {
+describe("reading the playground repo's devcontainer configs", () => {
     it('reads the image config on the simple branch', async () => {
         const folder = await cloneBranch('simple');
         const { configuration, configFile } = await devcontainer.readRepoConfiguration({

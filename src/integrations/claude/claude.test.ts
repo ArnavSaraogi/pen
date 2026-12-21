@@ -41,8 +41,8 @@ describe('Claude tokens', () => {
 
 describe("Claude's chats", () => {
     it('are kept per folder, with every character but letters and digits as -', () => {
-        expect(chatsFolder({ claudeFolder: '/c', workspaceFolder: '/workspaces/pen-playground' })).toBe(
-            '/c/projects/-workspaces-pen-playground',
+        expect(chatsFolder({ claudeFolder: '/c', workspaceFolder: '/workspaces/myapp' })).toBe(
+            '/c/projects/-workspaces-myapp',
         );
         expect(chatsFolder({ claudeFolder: '/c', workspaceFolder: '/workspaces/my_app.v2' })).toBe(
             '/c/projects/-workspaces-my-app-v2',
