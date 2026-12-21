@@ -21,6 +21,7 @@ import {
 } from '../../src/modules/start-pen-container/index.js';
 import {
     PLAYGROUND,
+    PLAYGROUND_WORKSPACE,
     deleteLabelled,
     inspectContainer,
     listLabelled,
@@ -84,7 +85,7 @@ describe('an image-based pen (the simple branch)', () => {
         expect(started).toMatchObject({
             user: 'node',
             home: '/home/node',
-            workspaceFolder: '/workspaces/pen-playground',
+            workspaceFolder: PLAYGROUND_WORKSPACE,
         });
         expect(await runScript({ started, script: 'cat ~/.dotfiles-installs' })).toBe('installed');
         expect(findPenRecord(name)?.image).toBe(`pen-${name}`);
@@ -113,12 +114,12 @@ describe('an image-based pen (the simple branch)', () => {
         expect(mounts['/home/node/.claude']).toBe(penPaths(name).claudeFolder);
         expect(mounts['/home/node/dotfiles']).toBe(dotfiles);
         expect(mounts['/opt/pen']).toBe('pen-tools-stub');
-        expect(mounts['/workspaces/pen-playground']).toBe(cloneFolder(record));
+        expect(mounts[PLAYGROUND_WORKSPACE]).toBe(cloneFolder(record));
     });
 
     it("runs commands as the user, in the clone, with the tools on PATH and the repo's tests passing", async () => {
         expect(await runScript({ started, script: 'id -un && pwd && command -v gh && command -v claude' })).toBe(
-            'node\n/workspaces/pen-playground\n/opt/pen/bin/gh\n/opt/pen/bin/claude',
+            `node\n${PLAYGROUND_WORKSPACE}\n/opt/pen/bin/gh\n/opt/pen/bin/claude`,
         );
         expect(await runScript({ started, script: 'npm test 2>&1 | grep "^# pass"' })).toBe('# pass 1');
     });
@@ -166,7 +167,7 @@ describe('a Compose pen (the main branch)', () => {
         }
         const [one] = starts;
         if (one === undefined) throw new Error('no pen started');
-        expect(one).toMatchObject({ user: 'node', workspaceFolder: '/workspaces/pen-playground' });
+        expect(one).toMatchObject({ user: 'node', workspaceFolder: PLAYGROUND_WORKSPACE });
         expect(await runScript({ started: one, script: 'npm test 2>&1 | grep -E "^# (pass|fail)"' })).toBe(
             '# pass 4\n# fail 0',
         );

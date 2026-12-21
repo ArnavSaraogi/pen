@@ -4,7 +4,14 @@ import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { isClaudeRunning } from '../../src/modules/claude-in-pen/index.js';
 import { findMainContainer, isContainerRunning } from '../../src/modules/pen-docker-objects/index.js';
 import { cloneFolder, findPenRecord } from '../../src/modules/pen-records/index.js';
-import { PLAYGROUND, deleteLabelled, useRealSecrets, useStubTools } from './helpers.js';
+import {
+    PLAYGROUND,
+    PLAYGROUND_PROMPT,
+    PLAYGROUND_WORKSPACE,
+    deleteLabelled,
+    useRealSecrets,
+    useStubTools,
+} from './helpers.js';
 import { PEN, openTerminal, type Terminal } from './terminal.js';
 
 const name = `test-shell-${Math.random().toString(36).slice(2, 7)}`;
@@ -34,20 +41,18 @@ async function isClaudeRunningInPen(): Promise<boolean> {
     return container !== undefined && (await isClaudeRunning(container.id));
 }
 
-const PROMPT = /pen-playground.*\$\s*$/m;
-
 describe('pen shell', () => {
     it('opens a shell next to Claude, with the tokens and tools', async () => {
         const claude = openPenTerminal({ label: 'claude', args: ['new', PLAYGROUND, name, '--from', 'simple'] });
         await claude.waitFor('stub claude is open');
 
         const shell = openPenTerminal({ label: 'shell', args: ['shell', name] });
-        await shell.waitFor(PROMPT);
+        await shell.waitFor(PLAYGROUND_PROMPT);
         shell.typeLine(
             'clear; echo "IN=$PWD CFG=$CLAUDE_CONFIG_DIR"; command -v claude; command -v gh; test -n "$GH_TOKEN" && echo GH-TOKEN-SET',
         );
         let screen = await shell.waitFor('GH-TOKEN-SET');
-        expect(screen).toContain('IN=/workspaces/pen-playground CFG=/home/node/.claude');
+        expect(screen).toContain(`IN=${PLAYGROUND_WORKSPACE} CFG=/home/node/.claude`);
         expect(screen).toContain('/opt/pen/bin/claude');
         expect(screen).toContain('/opt/pen/bin/gh');
 
@@ -66,7 +71,7 @@ describe('pen shell', () => {
         const container = await findMainContainer(name);
         execFileSync('docker', ['stop', '-t', '1', container?.id ?? ''], { stdio: 'ignore' });
         const shell = openPenTerminal({ label: 'restart', args: ['shell', name] });
-        const screen = await shell.waitFor(PROMPT);
+        const screen = await shell.waitFor(PLAYGROUND_PROMPT);
         expect(screen).toContain('starting the container...');
         shell.typeLine('exit');
         await shell.waitFor('PEN_EXIT=0');

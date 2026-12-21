@@ -5,7 +5,7 @@ import { join } from 'node:path';
 import { beforeAll, describe, expect, it } from 'vitest';
 import * as git from '../../src/integrations/git/index.js';
 import { readGitHubToken } from '../../src/modules/secrets/index.js';
-import { PLAYGROUND, useRealSecrets } from './helpers.js';
+import { PLAYGROUND, PLAYGROUND_REPO_NAME, useRealSecrets } from './helpers.js';
 
 let token: string;
 beforeAll(() => {
@@ -18,9 +18,9 @@ function filesIn(folder: string): string[] {
         .map((entry) => join(entry.parentPath, entry.name));
 }
 
-describe('cloning pen-playground', () => {
+describe('cloning the playground repo', () => {
     it('makes a blobless clone of the starting branch, with no token saved anywhere', async () => {
-        const folder = join(mkdtempSync(join(tmpdir(), 'pen-clone-')), 'pen-playground');
+        const folder = join(mkdtempSync(join(tmpdir(), 'pen-clone-')), PLAYGROUND_REPO_NAME);
         await git.cloneRepository({ token, repo: PLAYGROUND, branch: 'simple', folder });
 
         const runGit = (...args: string[]) => execFileSync('git', args, { cwd: folder, encoding: 'utf8' }).trim();
@@ -36,7 +36,7 @@ describe('cloning pen-playground', () => {
     });
 
     it("says what went wrong when the branch doesn't exist", async () => {
-        const folder = join(mkdtempSync(join(tmpdir(), 'pen-clone-')), 'pen-playground');
+        const folder = join(mkdtempSync(join(tmpdir(), 'pen-clone-')), PLAYGROUND_REPO_NAME);
         await expect(
             git.cloneRepository({ token, repo: PLAYGROUND, branch: 'no-such-branch', folder }),
         ).rejects.toThrow(`couldn't clone ${PLAYGROUND} (no-such-branch)`);

@@ -19,10 +19,10 @@ afterEach(() => {
 describe('pen.log', () => {
     it('records one line with the time and the command', () => {
         vi.useFakeTimers({ now: new Date('2026-12-17T10:00:00Z'), toFake: ['Date'] });
-        setLogCommandLine(['new', 'pen-playground', 'fix-login']);
+        setLogCommandLine(['new', 'myapp', 'fix-login']);
         writeLogEntry('created pen fix-login');
         expect(readFileSync(logFile(), 'utf8')).toBe(
-            '2026-12-17T10:00:00.000Z pen new pen-playground fix-login: created pen fix-login\n',
+            '2026-12-17T10:00:00.000Z pen new myapp fix-login: created pen fix-login\n',
         );
     });
 

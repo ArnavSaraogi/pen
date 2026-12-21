@@ -5,7 +5,7 @@ import { isClaudeRunning } from '../../src/modules/claude-in-pen/index.js';
 import * as docker from '../../src/integrations/docker/index.js';
 import { findMainContainer, listPenContainers } from '../../src/modules/pen-docker-objects/index.js';
 import { logFile } from '../../src/platform/paths/index.js';
-import { PLAYGROUND, deleteLabelled, useRealSecrets, useStubTools } from './helpers.js';
+import { PLAYGROUND, PLAYGROUND_PROMPT, deleteLabelled, useRealSecrets, useStubTools } from './helpers.js';
 import { PEN, openTerminal, type Terminal } from './terminal.js';
 
 const name = `test-stop-${Math.random().toString(36).slice(2, 7)}`;
@@ -65,7 +65,7 @@ describe('pen stop', () => {
     it('with --all stops every running pen', async () => {
         const shell = openTerminal({ session: `pen-test-${name}-shell`, penArgs: ['shell', name] });
         terminals.push(shell);
-        await shell.waitFor(/pen-playground.*\$\s*$/m);
+        await shell.waitFor(PLAYGROUND_PROMPT);
         shell.typeLine('exit');
         await shell.waitFor('PEN_EXIT=0');
         const result = runPen('stop', '--all');

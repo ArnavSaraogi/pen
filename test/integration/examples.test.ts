@@ -6,7 +6,7 @@ import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import * as devcontainer from '../../src/integrations/devcontainer/index.js';
 import { findMainContainer } from '../../src/modules/pen-docker-objects/index.js';
 import { configFile } from '../../src/platform/paths/index.js';
-import { PLAYGROUND, deleteLabelled, useRealSecrets, useStubTools } from './helpers.js';
+import { PLAYGROUND, PLAYGROUND_WORKSPACE, deleteLabelled, useRealSecrets, useStubTools } from './helpers.js';
 import { openTerminal, type Terminal } from './terminal.js';
 
 const examples = join(import.meta.dirname, '..', '..', 'examples');
@@ -62,7 +62,7 @@ describe('the example dotfiles', () => {
                 'test -f ~/.claude/settings.json && ! test -L ~/.claude/settings.json && cat ~/.claude/settings.json',
             ),
         ).toContain('"model"');
-        expect(runInPen('cd /workspaces/pen-playground && git config user.name')).toBe('Your Name');
+        expect(runInPen(`cd ${PLAYGROUND_WORKSPACE} && git config user.name`)).toBe('Your Name');
         expect(runInPen('grep -c bashrc.mine ~/.bashrc')).toBe('1');
 
         runInPen('echo "{}" > ~/.claude/settings.json && cd ~/dotfiles && ./install.sh');

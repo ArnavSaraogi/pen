@@ -10,7 +10,15 @@ import {
 } from '../../src/modules/pen-docker-objects/index.js';
 import { findPenRecord, penPaths } from '../../src/modules/pen-records/index.js';
 import { configFile, logFile } from '../../src/platform/paths/index.js';
-import { PLAYGROUND, deleteLabelled, listLabelled, makeDotfiles, useRealSecrets, useStubTools } from './helpers.js';
+import {
+    PLAYGROUND,
+    PLAYGROUND_WORKSPACE,
+    deleteLabelled,
+    listLabelled,
+    makeDotfiles,
+    useRealSecrets,
+    useStubTools,
+} from './helpers.js';
 import { PEN, openTerminal, type Terminal } from './terminal.js';
 
 const suffix = Math.random().toString(36).slice(2, 7);
@@ -84,7 +92,7 @@ describe('pen new', () => {
             '{"skipDangerousModePermissionPrompt":true}',
         ]);
         expect(call?.tty).toBe(true);
-        expect(call?.cwd).toBe('/workspaces/pen-playground');
+        expect(call?.cwd).toBe(PLAYGROUND_WORKSPACE);
         expect(call?.env).toMatchObject({
             CLAUDE_CONFIG_DIR: '/home/node/.claude',
             DISABLE_AUTOUPDATER: '1',
