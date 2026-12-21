@@ -48,6 +48,8 @@ export async function checkToken(token: Token): Promise<void> {
     });
 }
 
+export const FOLDER_IN_HOME = '.claude';
+
 export const PROGRAM = 'claude';
 
 const RELEASE_VERSION = /^\d+\.\d+\.\d+$/;

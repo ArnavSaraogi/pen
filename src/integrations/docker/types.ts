@@ -69,3 +69,43 @@ export interface ReadComposeModelParams {
     readonly files: readonly string[];
     readonly folder: string;
 }
+
+export interface ImageDetails {
+    readonly labels: Labels;
+    readonly user: string;
+}
+
+export interface ContainerMount {
+    readonly source: string;
+    readonly destination: string;
+}
+
+export interface ContainerDetails {
+    readonly labels: Labels;
+    readonly user: string;
+    readonly mounts: readonly ContainerMount[];
+    readonly imageId: string;
+}
+
+export interface AddImageLabelsParams {
+    readonly image: string;
+    readonly labels: Labels;
+    readonly logFile: string;
+}
+
+export interface DeleteImageParams {
+    readonly image: string;
+    readonly logFile: string;
+}
+
+export interface RunScriptInImageParams {
+    readonly image: string;
+    readonly labels: Labels;
+    readonly script: string;
+    readonly args: readonly string[];
+}
+
+export enum InspectedKind {
+    Image = 'image',
+    Container = 'container',
+}

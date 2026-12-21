@@ -11,3 +11,8 @@ export interface PenContainer {
     readonly state: docker.ContainerState | undefined;
     readonly isMain: boolean;
 }
+
+export interface DetermineWorkspaceFolderParams {
+    readonly cloneFolder: string;
+    readonly containerId: string;
+}

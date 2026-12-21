@@ -1,5 +1,6 @@
 export {
     composeProjectName,
+    determineWorkspaceFolder,
     findMainContainer,
     isContainerRunning,
     listPenContainers,
@@ -7,4 +8,4 @@ export {
     penImageName,
     penLabels,
 } from './pen-docker-objects.js';
-export { PenLabel, type PenContainer } from './types.js';
+export { PenLabel, type DetermineWorkspaceFolderParams, type PenContainer } from './types.js';
