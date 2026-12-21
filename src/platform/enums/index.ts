@@ -1,1 +1,2 @@
-export { assertNever } from './enums.js';
+export { assertNever, findEnumMember } from './enums.js';
+export type { FindEnumMemberParams, StringEnum } from './types.js';
