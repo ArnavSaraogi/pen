@@ -5,6 +5,7 @@ export {
     TOOLS_UPDATE_JOB,
     TOOLS_FOLDER,
     TOOLS_LABEL,
+    TOOL_NAMES,
     installMissingTools,
     readToolVersions,
     toolsVolumeName,
