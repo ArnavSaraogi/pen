@@ -1,9 +1,12 @@
 export {
     composeProjectName,
+    deletePenDockerObjects,
     determineWorkspaceFolder,
     findMainContainer,
     isContainerRunning,
+    listMainContainers,
     listPenContainers,
+    listRunningPenNames,
     mainContainerLabels,
     penImageName,
     penLabels,

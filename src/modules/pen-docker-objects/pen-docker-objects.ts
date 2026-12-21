@@ -1,5 +1,7 @@
 import { basename } from 'node:path';
 import * as docker from '../../integrations/docker/index.js';
+import { PenError } from '../../platform/errors/index.js';
+import { RunError } from '../../platform/run-program/index.js';
 import { PenLabel, type DetermineWorkspaceFolderParams, type PenContainer } from './types.js';
 
 const MAIN_VALUE = 'true';
@@ -52,4 +54,34 @@ export async function determineWorkspaceFolder({
     }
     if (best === undefined) return `/workspaces/${basename(cloneFolder)}`;
     return best.destination + cloneFolder.slice(best.source.length);
+}
+
+export async function listMainContainers(): Promise<ReadonlyMap<string, PenContainer>> {
+    const containers = await docker.listContainers({
+        withLabels: { [PenLabel.Main]: MAIN_VALUE },
+        labelKeys: [PenLabel.Name],
+    });
+    const byPen = new Map<string, PenContainer>();
+    for (const { id, name, state, labels } of containers) {
+        const pen = labels[PenLabel.Name] ?? '';
+        if (pen !== '') byPen.set(pen, { id, name, state, isMain: true });
+    }
+    return byPen;
+}
+
+export async function listRunningPenNames(): Promise<readonly string[]> {
+    const containers = await listMainContainers();
+    return [...containers].filter(([, container]) => isContainerRunning(container)).map(([name]) => name);
+}
+
+export async function deletePenDockerObjects(name: string): Promise<void> {
+    try {
+        await docker.deleteObjects(penLabels(name));
+    } catch (error) {
+        if (!(error instanceof RunError)) throw error;
+        throw new PenError({
+            message: `couldn't delete the Docker objects of ${name}: ${error.message.split('\n')[0] ?? error.message}`,
+            hint: `Run \`pen rm ${name} --force\` again, or see \`docker ps -a --filter label=${PenLabel.Name}=${name}\`.`,
+        });
+    }
 }

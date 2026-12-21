@@ -2,6 +2,7 @@ export {
     findClaudeToken,
     findGitHubToken,
     isSecretsFileReadableByOthers,
+    readClaudeToken,
     readGitHubToken,
     readSecrets,
     writeSecrets,

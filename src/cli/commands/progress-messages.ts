@@ -1,11 +1,17 @@
-import { ToolsVolumeStep, TOOL_NAMES, type ToolsVolumeProgress } from '../../modules/tools-volume/index.js';
+import { CreatePenStep, type CreatePenProgress } from '../../modules/create-pen/index.js';
+import { CLAUDE, OpenClaudeStep, type OpenClaudeProgress } from '../../modules/claude-in-pen/index.js';
+import { ToolsVolumeStep, TOOL_NAMES } from '../../modules/tools-volume/index.js';
+import { StartPenContainerStep } from '../../modules/start-pen-container/index.js';
 import { assertNever } from '../../platform/enums/index.js';
 import { printMessage } from '../terminal/index.js';
 
-export type Progress = ToolsVolumeProgress;
+export type Progress = CreatePenProgress | OpenClaudeProgress;
 
 export function printProgress(progress: Progress): void {
     switch (progress.step) {
+        case CreatePenStep.Cloning:
+            printMessage(`cloning ${progress.repo} (${progress.branch})`);
+            return;
         case ToolsVolumeStep.Installing: {
             const tools = progress.tools.map(({ tool, version }) => `${TOOL_NAMES[tool]} ${version}`);
             printMessage(`installing ${tools.join(' and ')} for pens...`);
@@ -13,6 +19,21 @@ export function printProgress(progress: Progress): void {
         }
         case ToolsVolumeStep.UpdateFailed:
             printMessage(`pen: couldn't update the tools pens use, so pens keep the current ones: ${progress.problem}`);
+            return;
+        case StartPenContainerStep.Building:
+            printMessage('building the container (a few minutes the first time for a repo, usually seconds after)');
+            return;
+        case StartPenContainerStep.Starting:
+            printMessage('starting the container...');
+            return;
+        case StartPenContainerStep.InstallingDotfiles:
+            printMessage('installing your dotfiles...');
+            return;
+        case OpenClaudeStep.NoChatYet:
+            printMessage(`no chats in ${progress.name} yet, so ${CLAUDE} starts a new one.`);
+            return;
+        case OpenClaudeStep.Opening:
+            printMessage(`starting ${CLAUDE}...`);
             return;
         default:
             assertNever(progress);

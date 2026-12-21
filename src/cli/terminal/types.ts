@@ -4,3 +4,9 @@ export interface Prompter {
     close(): void;
     readonly isInteractive: boolean;
 }
+
+export interface SignalListener {
+    readonly signal: AbortSignal;
+    receivedSignal(): NodeJS.Signals | undefined;
+    stop(): void;
+}

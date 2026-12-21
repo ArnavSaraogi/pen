@@ -3,6 +3,7 @@ export {
     addImageLabels,
     createVolume,
     deleteImage,
+    deleteObjects,
     findContainerDetails,
     findImageDetails,
     findVolumeLabels,
