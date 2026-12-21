@@ -9,6 +9,7 @@ import {
 } from './arguments/index.js';
 import { COMMANDS, type Command } from './commands/index.js';
 import { printMessage, printResult } from './terminal/index.js';
+import { KEEP_DAYS, purgeUnusedPensOnceADay } from '../modules/purge-unused-pens/index.js';
 import { ExitCode, PenError, UsageError } from '../platform/errors/index.js';
 import { setLogCommandLine, writeLogEntry } from '../platform/log/index.js';
 import { Verbosity, setVerbosity } from '../platform/verbosity/index.js';
@@ -22,6 +23,14 @@ export interface RunPenParams {
 export function readVersion(): string {
     const text = readFileSync(new URL('../../package.json', import.meta.url), 'utf8');
     return (JSON.parse(text) as { version: string }).version;
+}
+
+async function runDailyPurge(keptNames: readonly string[]): Promise<void> {
+    const { purged, problem } = await purgeUnusedPensOnceADay({ keptNames });
+    if (purged.length > 0)
+        printMessage(`pen: purged ${purged.join(', ')}: removed and not used for ${KEEP_DAYS} days.`);
+    if (problem !== undefined)
+        printMessage(`pen: couldn't purge old removed pens (pen tries again tomorrow): ${problem}`);
 }
 
 async function runCommandLine({ argv, commands }: RunPenParams): Promise<number> {
@@ -64,6 +73,7 @@ async function runCommandLine({ argv, commands }: RunPenParams): Promise<number>
             hint: `Usage: pen ${command.usage}`,
         });
     }
+    if (command.isDailyPurgeSkipped !== true) await runDailyPurge(parsed.positionals);
     return command.run(parsed);
 }
 

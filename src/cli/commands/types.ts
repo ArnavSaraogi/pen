@@ -8,6 +8,7 @@ export interface Command extends CommandHelp {
     readonly name: string;
     readonly options?: ParseArgsOptionsConfig;
     readonly positionals: { readonly min: number; readonly max: number };
+    readonly isDailyPurgeSkipped?: boolean;
     run(parsed: ParseOptionsResult): Promise<number>;
 }
 
