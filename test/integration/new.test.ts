@@ -1,7 +1,7 @@
 import { existsSync, readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
-import { BASE_IMAGE, PEN_USER } from '../../src/modules/base-image/index.js';
+import { PEN_USER } from '../../src/modules/base-image/index.js';
 import { findPenContainer, isContainerRunning } from '../../src/modules/pen-containers/index.js';
 import { cloneFolder, findPenRecord, penPaths } from '../../src/modules/pen-records/index.js';
 import { logFile } from '../../src/platform/paths/index.js';
@@ -52,7 +52,7 @@ describe('pen new', () => {
             name,
             repo: PLAYGROUND,
             startBranch: 'simple',
-            image: BASE_IMAGE,
+            isSetUp: true,
         });
         expect(readFileSync(logFile(), 'utf8')).toContain(`created pen ${name} from ${PLAYGROUND} (simple)`);
         expect(await isClaudeRunningInPen(name)).toBe(true);
@@ -132,6 +132,24 @@ describe('pen new interrupted', () => {
                 expect(screen).toContain('PEN_EXIT=130');
                 expect(findPenRecord(name)?.name).toBe(name);
                 expect(readFileSync(logFile(), 'utf8')).toContain(`pen new for ${name} was interrupted`);
+            },
+        });
+    }, 600_000);
+});
+
+describe('pen new while another command wants the pen', () => {
+    it('keeps the container it is setting up', async () => {
+        const name = pens.nameFor('busy');
+        await runWithConfig({
+            config: { dotfiles: { path: makeDotfiles('sleep 6') } },
+            run: async () => {
+                const terminal = pens.openPen('new', PLAYGROUND, name, '--from', 'simple');
+                await terminal.waitFor('installing your dotfiles...');
+                const shell = runPen('shell', name);
+                expect(shell.status).toBe(1);
+                expect(shell.stderr).toContain(`another pen command is working on ${name}.`);
+                await terminal.waitFor('stub claude is open');
+                expect(listContainerIds(name)).toHaveLength(1);
             },
         });
     }, 600_000);

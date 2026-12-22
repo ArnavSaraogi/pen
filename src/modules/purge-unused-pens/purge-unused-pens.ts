@@ -2,9 +2,10 @@ import { isDailyJobDue, markDailyJobDone } from '../../platform/daily-jobs/index
 import { PenError } from '../../platform/errors/index.js';
 import { writeLogEntry } from '../../platform/log/index.js';
 import { PenDataPart, deletePenData } from '../delete-pen-data/index.js';
-import { hasClone, listPenRecords, type PenRecord } from '../pen-records/index.js';
+import { PenBusyError, runWithPenLock } from '../pen-lock/index.js';
+import { findPenRecord, hasClone, listPenRecords, type PenRecord } from '../pen-records/index.js';
 import type {
-    ChoosePensToPurgeParams,
+    IsPurgeDueParams,
     PurgeUnusedPensOnceADayParams,
     PurgeUnusedPensOnceADayResult,
     PurgeUnusedPensParams,
@@ -16,25 +17,36 @@ const DAY_MS = 24 * 60 * 60 * 1000;
 const PURGE_JOB = 'pruned';
 const PURGE_PARTS = [PenDataPart.Container, PenDataPart.Clone, PenDataPart.PenFolder, PenDataPart.StartLog];
 
-export function choosePensToPurge({ candidates, now }: ChoosePensToPurgeParams): readonly PenRecord[] {
-    return candidates
-        .filter(
-            ({ record, isRemoved }) => isRemoved && now.getTime() - Date.parse(record.lastUsed) > KEEP_DAYS * DAY_MS,
-        )
-        .map(({ record }) => record);
+export function isPurgeDue({ isRemoved, lastUsed, now }: IsPurgeDueParams): boolean {
+    return isRemoved && now.getTime() - Date.parse(lastUsed) > KEEP_DAYS * DAY_MS;
+}
+
+function isPenPurgeDue(record: PenRecord): boolean {
+    return isPurgeDue({ isRemoved: !hasClone(record), lastUsed: record.lastUsed, now: new Date() });
+}
+
+/** Checks again with the lock: the pen may have been resumed in the meantime. */
+async function purgeIfStillDue(name: string): Promise<PenRecord | undefined> {
+    const record = findPenRecord(name);
+    if (record === undefined || !isPenPurgeDue(record)) return undefined;
+    await deletePenData({ name, parts: PURGE_PARTS });
+    return record;
 }
 
 export async function purgeUnusedPens({ keptNames, isAutomatic }: PurgeUnusedPensParams): Promise<readonly string[]> {
-    const candidates = listPenRecords()
-        .records.filter((record) => !keptNames.includes(record.name))
-        .map((record) => ({ record, isRemoved: !hasClone(record) }));
+    const due = listPenRecords().records.filter((record) => !keptNames.includes(record.name) && isPenPurgeDue(record));
     const purged: string[] = [];
-    for (const record of choosePensToPurge({ candidates, now: new Date() })) {
-        await deletePenData({ name: record.name, parts: PURGE_PARTS });
-        writeLogEntry(
-            `purged pen ${record.name}${isAutomatic ? ' automatically' : ''} (removed, last used ${record.lastUsed.slice(0, 10)})`,
-        );
-        purged.push(record.name);
+    for (const { name } of due) {
+        try {
+            const record = await runWithPenLock({ name, run: () => purgeIfStillDue(name) });
+            if (record === undefined) continue;
+            writeLogEntry(
+                `purged pen ${name}${isAutomatic ? ' automatically' : ''} (removed, last used ${record.lastUsed.slice(0, 10)})`,
+            );
+            purged.push(name);
+        } catch (error) {
+            if (!(error instanceof PenBusyError)) throw error;
+        }
     }
     return purged;
 }

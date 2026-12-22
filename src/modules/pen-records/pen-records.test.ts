@@ -16,7 +16,7 @@ import {
     markPenUsed,
     penPaths,
     readPenRecord,
-    writePenRecord,
+    updatePenRecord,
 } from './pen-records.js';
 
 const now = new Date('2026-12-17T10:00:00Z');
@@ -66,6 +66,7 @@ describe('pen records', () => {
         expect(findPenRecord('fix-login')).toEqual({
             version: PEN_RECORD_VERSION,
             ...newPen,
+            isSetUp: false,
             created: now.toISOString(),
             lastUsed: now.toISOString(),
         });
@@ -85,19 +86,23 @@ describe('pen records', () => {
         );
     });
 
-    it('updates a record, and marks when it was used', () => {
-        const record = createPenRecord(newPen);
-        writePenRecord({ ...record, removedBranch: 'fix/redirect' });
-        expect(findPenRecord('fix-login')?.removedBranch).toBe('fix/redirect');
+    it('changes only the given fields, keeping what another command wrote', () => {
+        createPenRecord(newPen);
+        updatePenRecord({ name: 'fix-login', changes: { removedBranch: 'fix/redirect' } });
         vi.setSystemTime(new Date('2026-12-18T10:00:00Z'));
-        markPenUsed(record);
-        expect(findPenRecord('fix-login')?.lastUsed).toBe('2026-12-18T10:00:00.000Z');
+        markPenUsed('fix-login');
+        expect(findPenRecord('fix-login')).toMatchObject({
+            removedBranch: 'fix/redirect',
+            lastUsed: '2026-12-18T10:00:00.000Z',
+        });
+        updatePenRecord({ name: 'fix-login', changes: { removedBranch: undefined } });
+        expect(findPenRecord('fix-login')?.removedBranch).toBeUndefined();
     });
 
     it("doesn't bring back a pen purged meanwhile", () => {
-        const record = createPenRecord(newPen);
+        createPenRecord(newPen);
         rmSync(penPaths('fix-login').penFolder, { recursive: true });
-        markPenUsed(record);
+        markPenUsed('fix-login');
         expect(existsSync(penPaths('fix-login').penFolder)).toBe(false);
     });
 

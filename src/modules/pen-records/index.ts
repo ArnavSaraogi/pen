@@ -13,7 +13,14 @@ export {
     penPaths,
     readPenRecord,
     repoName,
+    updatePenRecord,
     workspaceFolder,
-    writePenRecord,
 } from './pen-records.js';
-export type { CreatePenRecordParams, ListPenRecordsResult, PenPaths, PenRecord, UnreadableRecord } from './types.js';
+export type {
+    CreatePenRecordParams,
+    ListPenRecordsResult,
+    PenPaths,
+    PenRecord,
+    UnreadableRecord,
+    UpdatePenRecordParams,
+} from './types.js';

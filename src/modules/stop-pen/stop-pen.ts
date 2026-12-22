@@ -1,69 +1,54 @@
 import * as claude from '../../integrations/claude/index.js';
 import * as docker from '../../integrations/docker/index.js';
 import { PenError } from '../../platform/errors/index.js';
-import { assertNever } from '../../platform/enums/index.js';
 import { writeLogEntry } from '../../platform/log/index.js';
-import { isClaudeRunning, stopClaude } from '../claude-in-pen/index.js';
-import { findPenContainer, isContainerRunning } from '../pen-containers/index.js';
-import { hasClone, listPenRecords, readPenRecord } from '../pen-records/index.js';
+import { stopClaude } from '../claude-in-pen/index.js';
+import { PenBusyError, runWithPenLock } from '../pen-lock/index.js';
+import { listPenRecords, readPenRecord } from '../pen-records/index.js';
+import { PenState, readPenStatus } from '../pen-status/index.js';
 import { StopPenOutcome, type StopAllPensParams, type StopAllPensResult, type StopPenParams } from './types.js';
 
-enum StopAttempt {
-    Stopped = 'stopped',
-    NotRunning = 'not-running',
-    ClaudeWorking = 'claude-working',
-}
-
-export function claudeWorkingError(names: readonly string[]): PenError {
-    return new PenError({
-        message: `${claude.NAME} is working in ${names.join(', ')}.`,
-        hint: `Let ${claude.NAME} finish, or add --force to stop it anyway.`,
-    });
-}
-
-async function stopContainer({ name, isForced }: StopPenParams): Promise<StopAttempt> {
-    const container = await findPenContainer(name);
-    if (container === undefined || !isContainerRunning(container)) return StopAttempt.NotRunning;
-    const isWorking = await isClaudeRunning(container.id);
-    if (isWorking && !isForced) return StopAttempt.ClaudeWorking;
-    if (isWorking) await stopClaude(container.id);
-    await docker.stopContainer(container.id);
-    writeLogEntry(`stopped pen ${name}${isWorking ? ` (${claude.NAME} was working, --force)` : ''}`);
-    return StopAttempt.Stopped;
-}
-
-export async function stopPen({ name, isForced }: StopPenParams): Promise<StopPenOutcome> {
-    const record = readPenRecord(name);
-    const attempt = await stopContainer({ name, isForced });
-    switch (attempt) {
-        case StopAttempt.Stopped:
-            return StopPenOutcome.Stopped;
-        case StopAttempt.NotRunning:
-            return hasClone(record) ? StopPenOutcome.AlreadyStopped : StopPenOutcome.Removed;
-        case StopAttempt.ClaudeWorking:
-            throw claudeWorkingError([name]);
-        default:
-            return assertNever(attempt);
+export class ClaudeWorkingError extends PenError {
+    constructor(names: readonly string[]) {
+        super({
+            message: `${claude.NAME} is working in ${names.join(', ')}.`,
+            hint: `Let ${claude.NAME} finish, or add --force to stop it anyway.`,
+        });
+        this.name = 'ClaudeWorkingError';
     }
+}
+
+async function stopContainer({ name, isForced }: StopPenParams): Promise<StopPenOutcome> {
+    const { state, runningContainerId } = await readPenStatus(readPenRecord(name));
+    if (runningContainerId === undefined) {
+        return state === PenState.Removed ? StopPenOutcome.Removed : StopPenOutcome.AlreadyStopped;
+    }
+    const isWorking = state === PenState.Active;
+    if (isWorking) {
+        if (!isForced) throw new ClaudeWorkingError([name]);
+        await stopClaude(runningContainerId);
+    }
+    await docker.stopContainer(runningContainerId);
+    writeLogEntry(`stopped pen ${name}${isWorking ? ` (${claude.NAME} was working, --force)` : ''}`);
+    return StopPenOutcome.Stopped;
+}
+
+export function stopPen(params: StopPenParams): Promise<StopPenOutcome> {
+    return runWithPenLock({ name: params.name, run: () => stopContainer(params) });
 }
 
 export async function stopAllPens({ isForced }: StopAllPensParams): Promise<StopAllPensResult> {
     const stopped: string[] = [];
     const working: string[] = [];
+    const busy: string[] = [];
     for (const { name } of listPenRecords().records) {
-        const attempt = await stopContainer({ name, isForced });
-        switch (attempt) {
-            case StopAttempt.Stopped:
-                stopped.push(name);
-                break;
-            case StopAttempt.ClaudeWorking:
-                working.push(name);
-                break;
-            case StopAttempt.NotRunning:
-                break;
-            default:
-                assertNever(attempt);
+        try {
+            if ((await stopPen({ name, isForced })) === StopPenOutcome.Stopped) stopped.push(name);
+        } catch (error) {
+            if (error instanceof ClaudeWorkingError) working.push(name);
+            else if (error instanceof PenBusyError) busy.push(name);
+            else throw error;
         }
     }
-    return { stopped, working };
+    return { stopped, working, busy };
 }

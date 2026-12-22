@@ -13,7 +13,7 @@ import {
     isContainerRunning,
     penContainerLabels,
 } from '../pen-containers/index.js';
-import { cloneFolder, penPaths, workspaceFolder, writePenRecord, type PenRecord } from '../pen-records/index.js';
+import { cloneFolder, penPaths, updatePenRecord, workspaceFolder, type PenRecord } from '../pen-records/index.js';
 import { TOOLS_FOLDER, toolsVolumeName } from '../tools-volume/index.js';
 import { determinePenEnvironment, runInPen } from '../run-in-pen/index.js';
 import { StartPenContainerStep, type StartPenContainerParams, type StartedContainer } from './types.js';
@@ -70,7 +70,7 @@ async function createPenContainer({
     logFile: string;
 }): Promise<string> {
     await deletePenContainer(record.name);
-    writePenRecord({ ...record, image: undefined });
+    updatePenRecord({ name: record.name, changes: { isSetUp: false } });
     writeFileSync(logFile, '');
     return docker.runContainer({
         name: `pen-${record.name}`,
@@ -92,12 +92,13 @@ export async function startPenContainer({
     const { name } = record;
     const dotfiles = findDotfiles(config);
     const inPen = {
+        name,
         workspaceFolder: workspaceFolder(record),
         environment: await determinePenEnvironment({ secrets, dotfiles }),
     };
     const container = await findPenContainer(name);
-    const isSetUp = container !== undefined && record.image !== undefined;
-    if (isSetUp && isContainerRunning(container)) return { ...inPen, containerId: container.id, record };
+    const isSetUp = container !== undefined && record.isSetUp;
+    if (isSetUp && isContainerRunning(container)) return { ...inPen, containerId: container.id };
 
     const { startLogFile: logFile } = penPaths(name);
     mkdirSync(dirname(logFile), { recursive: true });
@@ -111,7 +112,7 @@ export async function startPenContainer({
         if (isSetUp) {
             await docker.startContainer({ containerId: container.id, logFile });
             writeLogEntry(`started pen ${name}`);
-            return { ...inPen, containerId: container.id, record };
+            return { ...inPen, containerId: container.id };
         }
 
         const containerId = await createPenContainer({ record, dotfiles, logFile });
@@ -126,10 +127,9 @@ export async function startPenContainer({
             // `docker exec` exits with 0 when Ctrl-C interrupts it.
             signal?.throwIfAborted();
         }
-        const finished = { ...record, image: BASE_IMAGE };
-        writePenRecord(finished);
+        updatePenRecord({ name, changes: { isSetUp: true } });
         writeLogEntry(`started pen ${name}`);
-        return { ...inPen, containerId, record: finished };
+        return { ...inPen, containerId };
     } catch (error) {
         if (error instanceof PenError) throw startError({ error, logFile });
         throw error;

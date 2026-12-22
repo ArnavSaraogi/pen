@@ -22,5 +22,5 @@ export interface StartPenContainerParams {
 }
 
 export interface StartedContainer extends PenTarget {
-    readonly record: PenRecord;
+    readonly name: string;
 }

@@ -1,6 +1,6 @@
 import { renameSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
-import { BASE_IMAGE, PEN_USER } from '../../src/modules/base-image/index.js';
+import { PEN_USER } from '../../src/modules/base-image/index.js';
 import { findPenContainer, isContainerRunning } from '../../src/modules/pen-containers/index.js';
 import { cloneFolder, findPenRecord } from '../../src/modules/pen-records/index.js';
 import {
@@ -51,7 +51,7 @@ describe('pen shell', () => {
         await shell.waitFor('PEN_EXIT=0');
         const restarted = await findPenContainer(name);
         expect(restarted !== undefined && isContainerRunning(restarted)).toBe(true);
-        expect(findPenRecord(name)?.image).toBe(BASE_IMAGE);
+        expect(findPenRecord(name)?.isSetUp).toBe(true);
     }, 180_000);
 
     it('says to run pen resume first on a removed pen', () => {

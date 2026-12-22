@@ -2,7 +2,6 @@ import { rmSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import * as docker from '../../src/integrations/docker/index.js';
-import { BASE_IMAGE } from '../../src/modules/base-image/index.js';
 import { findPenContainer } from '../../src/modules/pen-containers/index.js';
 import { cloneFolder, findPenRecord, penPaths } from '../../src/modules/pen-records/index.js';
 import {
@@ -95,7 +94,7 @@ describe('pen resume', () => {
         expect(readLastArgs()).toEqual([...START, '--continue']);
         const record = findPenRecord(name);
         expect(record?.removedBranch).toBeUndefined();
-        expect(record?.image).toBe(BASE_IMAGE);
+        expect(record?.isSetUp).toBe(true);
     }, 600_000);
 
     it("starts from the starting branch when that branch isn't on GitHub", async () => {
@@ -136,12 +135,12 @@ describe('pen resume', () => {
                 await interrupted.waitFor('installing your dotfiles...');
                 interrupted.pressKeys('C-c');
                 await interrupted.waitFor('PEN_EXIT=130');
-                expect(findPenRecord(other)?.image).toBeUndefined();
+                expect(findPenRecord(other)?.isSetUp).toBe(false);
 
                 const resumed = pens.openPen('resume', other);
                 const screen = await resumed.waitFor('stub claude is open');
                 expect(screen).toContain('installing your dotfiles...');
-                expect(findPenRecord(other)?.image).toBe(BASE_IMAGE);
+                expect(findPenRecord(other)?.isSetUp).toBe(true);
                 expect(readLastArgs(other)).toEqual(START);
             },
         });

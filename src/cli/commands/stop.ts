@@ -1,8 +1,8 @@
-import { StopPenOutcome, claudeWorkingError, stopAllPens, stopPen } from '../../modules/stop-pen/index.js';
+import { ClaudeWorkingError, StopPenOutcome, stopAllPens, stopPen } from '../../modules/stop-pen/index.js';
 import { CLAUDE } from '../../modules/claude-in-pen/index.js';
 import { ExitCode, UsageError } from '../../platform/errors/index.js';
 import { assertNever } from '../../platform/enums/index.js';
-import { printResult } from '../terminal/index.js';
+import { printMessage, printResult } from '../terminal/index.js';
 import type { Command } from './types.js';
 
 export const stopCommand: Command = {
@@ -39,10 +39,11 @@ export const stopCommand: Command = {
             }
             return ExitCode.Success;
         }
-        const { stopped, working } = await stopAllPens({ isForced });
+        const { stopped, working, busy } = await stopAllPens({ isForced });
         if (stopped.length > 0) printResult(`stopped ${stopped.join(', ')}`);
-        else if (working.length === 0) printResult('No pens are running.');
-        if (working.length > 0) throw claudeWorkingError(working);
-        return ExitCode.Success;
+        else if (working.length === 0 && busy.length === 0) printResult('No pens are running.');
+        if (busy.length > 0) printMessage(`skipped ${busy.join(', ')}: another pen command is working there.`);
+        if (working.length > 0) throw new ClaudeWorkingError(working);
+        return busy.length > 0 ? ExitCode.Failure : ExitCode.Success;
     },
 };

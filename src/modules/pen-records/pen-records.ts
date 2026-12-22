@@ -1,14 +1,20 @@
-import { existsSync, mkdirSync, readdirSync, renameSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, readdirSync } from 'node:fs';
 import { join } from 'node:path';
 import { PenError, UsageError } from '../../platform/errors/index.js';
-import { findJsonFile, isJsonObject } from '../../platform/json-file/index.js';
+import { findJsonFile, isJsonObject, writeFileAtomically } from '../../platform/json-file/index.js';
 import { pensFolder, startLogsFolder } from '../../platform/paths/index.js';
-import type { CreatePenRecordParams, ListPenRecordsResult, PenPaths, PenRecord, UnreadableRecord } from './types.js';
+import type {
+    CreatePenRecordParams,
+    ListPenRecordsResult,
+    PenPaths,
+    PenRecord,
+    UnreadableRecord,
+    UpdatePenRecordParams,
+} from './types.js';
 
 export const PEN_RECORD_VERSION = 1;
 export const PEN_NAME_MAX_LENGTH = 40;
 const PEN_NAME_PATTERN = /^[a-z][a-z0-9-]*$/;
-const REQUIRED_FIELDS = ['name', 'repo', 'startBranch', 'created', 'lastUsed'] as const;
 
 export function findPenNameProblem(name: string): string | undefined {
     if (!PEN_NAME_PATTERN.test(name)) {
@@ -53,9 +59,12 @@ export function hasClone(record: Pick<PenRecord, 'name' | 'repo'>): boolean {
     return existsSync(join(cloneFolder(record), '.git'));
 }
 
-function checkRecord({ name, raw }: { name: string; raw: unknown }): PenRecord {
+function fixRecordHint(name: string): string {
+    return `Fix it by hand, or delete the pen with \`pen rm ${name} --purge\`.`;
+}
+
+function parsePenRecord({ name, raw }: { name: string; raw: unknown }): PenRecord {
     const file = penPaths(name).recordFile;
-    const fixHint = `Fix it by hand, or delete the pen with \`pen rm ${name} --purge\`.`;
     if (!isJsonObject(raw) || typeof raw.version !== 'number') {
         throw new PenError({
             message: `${file} isn't a pen record.`,
@@ -68,19 +77,28 @@ function checkRecord({ name, raw }: { name: string; raw: unknown }): PenRecord {
             hint: 'Update pen: `git pull && npm install && npm run build` in its folder.',
         });
     }
-    for (const field of REQUIRED_FIELDS) {
-        if (typeof raw[field] !== 'string')
-            throw new PenError({ message: `${file} is missing "${field}".`, hint: fixHint });
-    }
-    return raw as unknown as PenRecord;
+    const readField = (field: string): string => {
+        const value = raw[field];
+        if (typeof value !== 'string') {
+            throw new PenError({ message: `${file} is missing "${field}".`, hint: fixRecordHint(name) });
+        }
+        return value;
+    };
+    return {
+        version: raw.version,
+        name: readField('name'),
+        repo: readField('repo'),
+        startBranch: readField('startBranch'),
+        isSetUp: raw.isSetUp === true,
+        created: readField('created'),
+        lastUsed: readField('lastUsed'),
+        removedBranch: typeof raw.removedBranch === 'string' ? raw.removedBranch : undefined,
+    };
 }
 
 export function findPenRecord(name: string): PenRecord | undefined {
-    const raw = findJsonFile({
-        file: penPaths(name).recordFile,
-        fixHint: `Fix it by hand, or delete the pen with \`pen rm ${name} --purge\`.`,
-    });
-    return raw === undefined ? undefined : checkRecord({ name, raw });
+    const raw = findJsonFile({ file: penPaths(name).recordFile, fixHint: fixRecordHint(name) });
+    return raw === undefined ? undefined : parsePenRecord({ name, raw });
 }
 
 export function readPenRecord(name: string): PenRecord {
@@ -95,11 +113,19 @@ export function readPenRecord(name: string): PenRecord {
     return record;
 }
 
-export function writePenRecord(record: PenRecord): void {
+function writePenRecord(record: PenRecord): void {
     const file = penPaths(record.name).recordFile;
-    const temporary = `${file}.${process.pid}.tmp`;
-    writeFileSync(temporary, `${JSON.stringify(record, null, 2)}\n`);
-    renameSync(temporary, file);
+    writeFileAtomically({ file, text: `${JSON.stringify(record, null, 2)}\n`, mode: 0o644 });
+}
+
+/** Reads the record again first: another command may have changed the rest of it, or purged the pen. */
+export function updatePenRecord({ name, changes }: UpdatePenRecordParams): void {
+    const record = findPenRecord(name);
+    if (record !== undefined) writePenRecord({ ...record, ...changes });
+}
+
+export function markPenUsed(name: string): void {
+    updatePenRecord({ name, changes: { lastUsed: new Date().toISOString() } });
 }
 
 export function listPenRecords(): ListPenRecordsResult {
@@ -146,17 +172,15 @@ export function createPenRecord({ name, repo, startBranch }: CreatePenRecordPara
     mkdirSync(paths.claudeFolder);
     mkdirSync(paths.cloneParentFolder);
     const now = new Date().toISOString();
-    const record: PenRecord = { version: PEN_RECORD_VERSION, name, repo, startBranch, created: now, lastUsed: now };
+    const record: PenRecord = {
+        version: PEN_RECORD_VERSION,
+        name,
+        repo,
+        startBranch,
+        isSetUp: false,
+        created: now,
+        lastUsed: now,
+    };
     writePenRecord(record);
     return record;
-}
-
-export function markPenUsed(record: PenRecord): PenRecord {
-    const used = { ...record, lastUsed: new Date().toISOString() };
-    try {
-        writePenRecord(used);
-    } catch (error) {
-        if ((error as NodeJS.ErrnoException).code !== 'ENOENT') throw error;
-    }
-    return used;
 }

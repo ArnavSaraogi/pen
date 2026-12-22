@@ -27,17 +27,17 @@ export async function stopClaude(containerId: string): Promise<void> {
 
 /** Docker doesn't stop a process in the container when its client goes away. */
 export async function openClaude({ started, chatMode, signal, onProgress }: OpenClaudeParams): Promise<number> {
-    const { record, containerId, workspaceFolder } = started;
+    const { name, containerId, workspaceFolder } = started;
     let mode = chatMode;
     if (
         mode !== claude.ChatMode.New &&
-        !claude.hasChat({ claudeFolder: penPaths(record.name).claudeFolder, workspaceFolder })
+        !claude.hasChat({ claudeFolder: penPaths(name).claudeFolder, workspaceFolder })
     ) {
         mode = claude.ChatMode.New;
     }
     if (signal.aborted) return ExitCode.Interrupted;
     onProgress({ step: OpenClaudeStep.Opening });
-    markPenUsed(record);
+    markPenUsed(name);
 
     let stopping: Promise<void> | undefined;
     const stopOnAbort = (): void => {
@@ -57,13 +57,13 @@ export async function openClaude({ started, chatMode, signal, onProgress }: Open
         }
         if (exitCode === HELPER_ALREADY_RUNNING) {
             throw new PenError({
-                message: `${claude.NAME} is already open for ${record.name} in another terminal.`,
-                hint: `Switch to that terminal. To stop ${claude.NAME} from here instead, run \`pen stop ${record.name} --force\`.`,
+                message: `${claude.NAME} is already open for ${name} in another terminal.`,
+                hint: `Switch to that terminal. To stop ${claude.NAME} from here instead, run \`pen stop ${name} --force\`.`,
             });
         }
         return exitCode;
     } finally {
         signal.removeEventListener('abort', stopOnAbort);
-        markPenUsed(record);
+        markPenUsed(name);
     }
 }

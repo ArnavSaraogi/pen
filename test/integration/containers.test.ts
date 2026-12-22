@@ -44,13 +44,14 @@ describe('a pen with dotfiles', () => {
     let started: StartedContainer;
     let dotfiles: string;
 
-    it('starts from the base image, with the dotfiles installed and the image recorded', async () => {
+    it('starts from the base image, with the dotfiles installed and marks the pen as set up', async () => {
         dotfiles = makeDotfiles();
         record = await clonePlayground({ name, branch: 'simple' });
         started = await start({ record, config: { dotfiles: { path: dotfiles } } });
         expect(started.workspaceFolder).toBe(PLAYGROUND_WORKSPACE);
         expect(await runScript({ started, script: 'cat ~/.dotfiles-installs' })).toBe('installed');
-        expect(findPenRecord(name)?.image).toBe(BASE_IMAGE);
+        expect(inspectContainer(started.containerId).Config.Image).toBe(BASE_IMAGE);
+        expect(findPenRecord(name)?.isSetUp).toBe(true);
     }, 600_000);
 
     it('labels the container, and leaves it unprivileged', () => {
