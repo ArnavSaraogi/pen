@@ -1,63 +1,30 @@
-import { execFileSync, spawnSync, type SpawnSyncReturns } from 'node:child_process';
 import { existsSync, readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import { describe, expect, it } from 'vitest';
 import { findPenContainer } from '../../src/modules/pen-containers/index.js';
 import { cloneFolder, findPenRecord, penPaths } from '../../src/modules/pen-records/index.js';
 import { logFile } from '../../src/platform/paths/index.js';
 import {
     PLAYGROUND,
     PLAYGROUND_WORKSPACE,
-    deleteContainers,
     listContainerIds,
-    useRealSecrets,
-    useStubTools,
+    runDocker,
+    runGitInClone,
+    runPen,
+    type Terminal,
+    useTestPens,
     waitUntilClaudeStops,
-} from './helpers.js';
-import { PEN, openTerminal, type Terminal } from './terminal.js';
+} from './helpers/index.js';
 
-const suffix = Math.random().toString(36).slice(2, 7);
-const made: string[] = [];
-const terminals: Terminal[] = [];
-
-beforeAll(async () => {
-    useRealSecrets();
-    await useStubTools();
-});
-afterAll(() => {
-    for (const terminal of terminals) terminal.close();
-    for (const name of made) deleteContainers(name);
-});
-
-function runPen(...args: string[]): SpawnSyncReturns<string> {
-    return spawnSync('node', [PEN, ...args], { encoding: 'utf8' });
-}
-
-async function createPen(name: string): Promise<Terminal> {
-    made.push(name);
-    const terminal = openTerminal({
-        session: `pen-test-${name}`,
-        penArgs: ['new', PLAYGROUND, name, '--from', 'simple'],
-    });
-    terminals.push(terminal);
-    await terminal.waitFor('stub claude is open');
-    return terminal;
-}
-
-function runGit({ name, args }: { name: string; args: string[] }): string {
-    return execFileSync('git', ['-c', 'user.name=t', '-c', 'user.email=t@example.com', ...args], {
-        cwd: cloneFolder({ name, repo: PLAYGROUND }),
-        encoding: 'utf8',
-    });
-}
+const pens = useTestPens();
 
 describe('pen rm', () => {
-    const name = `test-rm-${suffix}`;
+    const name = pens.nameFor('rm');
     const clone = cloneFolder({ name, repo: PLAYGROUND });
     let claude: Terminal;
 
     it("won't remove a pen while Claude is working in it", async () => {
-        claude = await createPen(name);
+        claude = await pens.createPen(name);
         const result = runPen('rm', name);
         expect(result.status).toBe(1);
         expect(result.stderr).toContain(`Claude is working in ${name}.`);
@@ -68,10 +35,10 @@ describe('pen rm', () => {
     it("won't remove a pen with work that isn't on GitHub", async () => {
         claude.close();
         await waitUntilClaudeStops(name);
-        runGit({ name, args: ['switch', '--quiet', '--create', 'test-rm-branch'] });
+        runGitInClone({ name, args: ['switch', '--quiet', '--create', 'test-rm-branch'] });
         writeFileSync(join(clone, 'notes.txt'), 'x\n');
-        runGit({ name, args: ['add', 'notes.txt'] });
-        runGit({ name, args: ['commit', '--quiet', '-m', 'not pushed'] });
+        runGitInClone({ name, args: ['add', 'notes.txt'] });
+        runGitInClone({ name, args: ['commit', '--quiet', '-m', 'not pushed'] });
         writeFileSync(join(clone, 'scratch.txt'), 'y\n');
 
         const result = runPen('rm', name);
@@ -85,15 +52,8 @@ describe('pen rm', () => {
     it('with --force, removes everything but the record and the chats, even files made as root', async () => {
         // A folder made as root inside the container can't be deleted from the machine.
         const container = await findPenContainer(name);
-        execFileSync('docker', [
-            'exec',
-            '-u',
-            'root',
-            container?.id ?? '',
-            'sh',
-            '-c',
-            `mkdir -p ${PLAYGROUND_WORKSPACE}/root-only && touch ${PLAYGROUND_WORKSPACE}/root-only/file`,
-        ]);
+        const script = `mkdir -p ${PLAYGROUND_WORKSPACE}/root-only && touch ${PLAYGROUND_WORKSPACE}/root-only/file`;
+        runDocker('exec', '-u', 'root', container?.id ?? '', 'sh', '-c', script);
 
         const result = runPen('rm', name, '--force');
         expect(result.status).toBe(0);

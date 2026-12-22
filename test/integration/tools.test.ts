@@ -14,7 +14,7 @@ import {
 } from '../../src/modules/tools-volume/index.js';
 import { findGitHubToken } from '../../src/modules/secrets/index.js';
 import { isDailyJobDue } from '../../src/platform/daily-jobs/index.js';
-import { useRealSecrets } from './helpers.js';
+import { useRealSecrets } from './helpers/index.js';
 
 const volume = `pen-tools-test-${randomBytes(4).toString('hex')}`;
 const foreign = `${volume}-foreign`;

@@ -1,28 +1,12 @@
-import { spawnSync, type SpawnSyncReturns } from 'node:child_process';
 import { readFileSync } from 'node:fs';
-import { afterAll, beforeAll, describe, expect, it } from 'vitest';
-import { isClaudeRunning } from '../../src/modules/claude-in-pen/index.js';
+import { describe, expect, it } from 'vitest';
 import * as docker from '../../src/integrations/docker/index.js';
 import { findPenContainer } from '../../src/modules/pen-containers/index.js';
 import { logFile } from '../../src/platform/paths/index.js';
-import { PLAYGROUND, PLAYGROUND_PROMPT, deleteContainers, useRealSecrets, useStubTools } from './helpers.js';
-import { PEN, openTerminal, type Terminal } from './terminal.js';
+import { PLAYGROUND_PROMPT, isClaudeRunningInPen, runPen, type Terminal, useTestPens } from './helpers/index.js';
 
-const name = `test-stop-${Math.random().toString(36).slice(2, 7)}`;
-const terminals: Terminal[] = [];
-
-beforeAll(async () => {
-    useRealSecrets();
-    await useStubTools();
-});
-afterAll(() => {
-    for (const terminal of terminals) terminal.close();
-    deleteContainers(name);
-});
-
-function runPen(...args: string[]): SpawnSyncReturns<string> {
-    return spawnSync('node', [PEN, ...args], { encoding: 'utf8' });
-}
+const pens = useTestPens();
+const name = pens.nameFor('stop');
 
 async function readState(): Promise<docker.ContainerState | undefined> {
     return (await findPenContainer(name))?.state;
@@ -32,9 +16,7 @@ describe('pen stop', () => {
     let claude: Terminal;
 
     it("won't stop a pen while Claude is working in it", async () => {
-        claude = openTerminal({ session: `pen-test-${name}`, penArgs: ['new', PLAYGROUND, name, '--from', 'simple'] });
-        terminals.push(claude);
-        await claude.waitFor('stub claude is open');
+        claude = await pens.createPen(name);
         for (const args of [[name], ['--all']]) {
             const result = runPen('stop', ...args);
             expect(result.status).toBe(1);
@@ -42,8 +24,7 @@ describe('pen stop', () => {
             expect(result.stderr).toContain('add --force');
         }
         expect(await readState()).toBe(docker.ContainerState.Running);
-        const container = await findPenContainer(name);
-        expect(await isClaudeRunning(container?.id ?? '')).toBe(true);
+        expect(await isClaudeRunningInPen(name)).toBe(true);
     }, 600_000);
 
     it('with --force has the helper stop Claude, then stops the container', async () => {
@@ -61,8 +42,7 @@ describe('pen stop', () => {
     }, 60_000);
 
     it('with --all stops every running pen', async () => {
-        const shell = openTerminal({ session: `pen-test-${name}-shell`, penArgs: ['shell', name] });
-        terminals.push(shell);
+        const shell = pens.openPen('shell', name);
         await shell.waitFor(PLAYGROUND_PROMPT);
         shell.typeLine('exit');
         await shell.waitFor('PEN_EXIT=0');

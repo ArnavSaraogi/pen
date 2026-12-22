@@ -1,63 +1,34 @@
-import { execFileSync, spawnSync, type SpawnSyncReturns } from 'node:child_process';
-import { readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { rmSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import { describe, expect, it } from 'vitest';
 import * as docker from '../../src/integrations/docker/index.js';
-import * as git from '../../src/integrations/git/index.js';
 import { BASE_IMAGE } from '../../src/modules/base-image/index.js';
-import { findPenContainer, listRunningPenNames } from '../../src/modules/pen-containers/index.js';
+import { findPenContainer } from '../../src/modules/pen-containers/index.js';
 import { cloneFolder, findPenRecord, penPaths } from '../../src/modules/pen-records/index.js';
-import { readGitHubToken, readSecrets } from '../../src/modules/secrets/index.js';
-import { configFile } from '../../src/platform/paths/index.js';
 import {
     PLAYGROUND,
     PLAYGROUND_WORKSPACE,
-    deleteContainers,
     makeDotfiles,
-    useRealSecrets,
-    useStubTools,
+    readStubCalls,
+    runDocker,
+    runGitInClone,
+    runPen,
+    runWithConfig,
+    type Terminal,
+    useTestPens,
     waitUntilClaudeStops,
-} from './helpers.js';
-import { PEN, openTerminal, type Terminal } from './terminal.js';
+} from './helpers/index.js';
 
-const suffix = Math.random().toString(36).slice(2, 7);
-const name = `test-res-${suffix}`;
-const made: string[] = [name];
-const terminals: Terminal[] = [];
+const pens = useTestPens();
+const name = pens.nameFor('res');
 const START = ['--dangerously-skip-permissions', '--settings', '{"skipDangerousModePermissionPrompt":true}'];
 
-beforeAll(async () => {
-    useRealSecrets();
-    await useStubTools();
-});
-afterAll(() => {
-    for (const terminal of terminals) terminal.close();
-    for (const pen of made) deleteContainers(pen);
-});
-
-function runPen(...args: string[]): SpawnSyncReturns<string> {
-    return spawnSync('node', [PEN, ...args], { encoding: 'utf8' });
+function readLastArgs(pen = name): string[] | undefined {
+    return readStubCalls(pen).at(-1)?.args;
 }
 
-let count = 0;
-function openPenTerminal(args: string[]): Terminal {
-    count++;
-    const terminal = openTerminal({ session: `pen-test-${args[1] ?? ''}-${count}`, penArgs: args });
-    terminals.push(terminal);
-    return terminal;
-}
-
-function readLastArgs(pen = name): string[] {
-    const lines = readFileSync(join(penPaths(pen).claudeFolder, 'stub-calls.jsonl'), 'utf8')
-        .trim()
-        .split('\n');
-    return (JSON.parse(lines.at(-1) ?? '{}') as { args: string[] }).args;
-}
-
-/** With GitHub access: a blobless clone fetches files on checkout. */
 function runGit(...args: string[]): string {
-    const env = { ...process.env, ...git.credentialEnvironment({ token: readGitHubToken(readSecrets()) }) };
-    return execFileSync('git', args, { cwd: cloneFolder({ name, repo: PLAYGROUND }), encoding: 'utf8', env }).trim();
+    return runGitInClone({ name, args });
 }
 
 async function quit(terminal: Terminal): Promise<void> {
@@ -76,27 +47,26 @@ describe('pen resume', () => {
     });
 
     it("refuses while Claude is open, and starts a new chat when there's none yet", async () => {
-        terminal = openPenTerminal(['new', PLAYGROUND, name, '--from', 'simple']);
-        await terminal.waitFor('stub claude is open');
+        terminal = await pens.createPen(name);
         const active = runPen('resume', name);
         expect(active.status).toBe(1);
         expect(active.stderr).toContain(`Claude is already open for ${name} in another terminal.`);
 
         await quit(terminal);
         writeFileSync(join(cloneFolder({ name, repo: PLAYGROUND }), '.stub-chat'), '');
-        terminal = openPenTerminal(['resume', name]);
+        terminal = pens.openPen('resume', name);
         await terminal.waitFor('stub claude is open');
         expect(readLastArgs()).toEqual(START);
     }, 600_000);
 
     it('continues the latest chat, or lets you pick one with --pick', async () => {
         await quit(terminal);
-        terminal = openPenTerminal(['resume', name]);
+        terminal = pens.openPen('resume', name);
         await terminal.waitFor('stub claude is open');
         expect(readLastArgs()).toEqual([...START, '--continue']);
 
         await quit(terminal);
-        terminal = openPenTerminal(['resume', name, '--pick']);
+        terminal = pens.openPen('resume', name, '--pick');
         await terminal.waitFor('stub claude is open');
         expect(readLastArgs()).toEqual([...START, '--resume']);
     }, 120_000);
@@ -104,7 +74,7 @@ describe('pen resume', () => {
     it('starts a stopped container first', async () => {
         await quit(terminal);
         expect(runPen('stop', name).status).toBe(0);
-        terminal = openPenTerminal(['resume', name]);
+        terminal = pens.openPen('resume', name);
         const screen = await terminal.waitFor('stub claude is open');
         expect(screen).toContain('starting the container...');
         expect(readLastArgs()).toEqual([...START, '--continue']);
@@ -117,7 +87,7 @@ describe('pen resume', () => {
         expect(runPen('rm', name).status).toBe(0);
         expect(findPenRecord(name)?.removedBranch).toBe('main');
 
-        terminal = openPenTerminal(['resume', name]);
+        terminal = pens.openPen('resume', name);
         const screen = await terminal.waitFor('stub claude is open');
         expect(screen).toContain(`cloning ${PLAYGROUND} (main)`);
         expect(screen).toContain('starting the container...');
@@ -130,12 +100,12 @@ describe('pen resume', () => {
 
     it("starts from the starting branch when that branch isn't on GitHub", async () => {
         await quit(terminal);
-        runGit('switch', '--quiet', '--create', `test-local-${suffix}`);
+        runGit('switch', '--quiet', '--create', 'test-not-on-github');
         expect(runPen('rm', name).status).toBe(0);
 
-        terminal = openPenTerminal(['resume', name]);
+        terminal = pens.openPen('resume', name);
         const screen = await terminal.waitFor('stub claude is open');
-        expect(screen).toContain(`test-local-${suffix} is gone from GitHub; starting from simple`);
+        expect(screen).toContain('test-not-on-github is gone from GitHub; starting from simple');
         expect(screen).toContain(`cloning ${PLAYGROUND} (simple)`);
         expect(runGit('branch', '--show-current')).toBe('simple');
     }, 600_000);
@@ -146,53 +116,48 @@ describe('pen resume', () => {
         expect(old?.state).toBe(docker.ContainerState.Running);
         rmSync(penPaths(name).cloneParentFolder, { recursive: true });
 
-        terminal = openPenTerminal(['resume', name]);
+        terminal = pens.openPen('resume', name);
         const screen = await terminal.waitFor('stub claude is open');
         expect(screen).toContain(`cloning ${PLAYGROUND} (simple)`);
         expect(screen).toContain('starting the container...');
         const container = await findPenContainer(name);
         expect(container?.id).not.toBe(old?.id);
-        writeFileSync(join(cloneFolder({ name, repo: PLAYGROUND }), `marker-${suffix}`), '');
-        const listing = execFileSync('docker', ['exec', container?.id ?? '', 'ls', PLAYGROUND_WORKSPACE], {
-            encoding: 'utf8',
-        });
-        expect(listing).toContain(`marker-${suffix}`);
+        writeFileSync(join(cloneFolder({ name, repo: PLAYGROUND }), 'marker'), '');
+        expect(runDocker('exec', container?.id ?? '', 'ls', PLAYGROUND_WORKSPACE)).toContain('marker');
     }, 600_000);
 
     it('finishes a pen new that was interrupted', async () => {
-        const other = `test-resi-${suffix}`;
-        made.push(other);
+        const other = pens.nameFor('resi');
         const waitTheFirstTime = '[ -e waited ] || { touch waited; sleep 60; }';
-        writeFileSync(configFile(), JSON.stringify({ dotfiles: { path: makeDotfiles(waitTheFirstTime) } }));
-        try {
-            const interrupted = openPenTerminal(['new', PLAYGROUND, other, '--from', 'simple']);
-            await interrupted.waitFor('installing your dotfiles...');
-            interrupted.pressKeys('C-c');
-            await interrupted.waitFor('PEN_EXIT=130');
-            expect(findPenRecord(other)?.image).toBeUndefined();
+        await runWithConfig({
+            config: { dotfiles: { path: makeDotfiles(waitTheFirstTime) } },
+            run: async () => {
+                const interrupted = pens.openPen('new', PLAYGROUND, other, '--from', 'simple');
+                await interrupted.waitFor('installing your dotfiles...');
+                interrupted.pressKeys('C-c');
+                await interrupted.waitFor('PEN_EXIT=130');
+                expect(findPenRecord(other)?.image).toBeUndefined();
 
-            const resumed = openPenTerminal(['resume', other]);
-            const screen = await resumed.waitFor('stub claude is open');
-            expect(screen).toContain('installing your dotfiles...');
-            expect(findPenRecord(other)?.image).toBe(BASE_IMAGE);
-            expect(readLastArgs(other)).toEqual(START);
-        } finally {
-            writeFileSync(configFile(), '{}');
-        }
+                const resumed = pens.openPen('resume', other);
+                const screen = await resumed.waitFor('stub claude is open');
+                expect(screen).toContain('installing your dotfiles...');
+                expect(findPenRecord(other)?.image).toBe(BASE_IMAGE);
+                expect(readLastArgs(other)).toEqual(START);
+            },
+        });
     }, 600_000);
 
     it('refuses to start a stopped pen beyond maxRunning', async () => {
         await quit(terminal);
         expect(runPen('stop', name).status).toBe(0);
-        const running = (await listRunningPenNames()).length;
-        writeFileSync(configFile(), JSON.stringify({ maxRunning: running }));
-        try {
-            const result = runPen('resume', name);
-            expect(result.status).toBe(1);
-            expect(result.stderr).toMatch(/running, the most maxRunning in config.json allows\./);
-            expect((await findPenContainer(name))?.state).toBe(docker.ContainerState.Exited);
-        } finally {
-            writeFileSync(configFile(), '{}');
-        }
+        await runWithConfig({
+            config: { maxRunning: 1 },
+            run: async () => {
+                const result = runPen('resume', name);
+                expect(result.status).toBe(1);
+                expect(result.stderr).toMatch(/running, the most maxRunning in config.json allows\./);
+                expect((await findPenContainer(name))?.state).toBe(docker.ContainerState.Exited);
+            },
+        });
     }, 120_000);
 });

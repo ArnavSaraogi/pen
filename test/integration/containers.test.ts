@@ -1,62 +1,32 @@
-import { execFileSync } from 'node:child_process';
 import { appendFileSync, readFileSync, statSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import { describe, expect, it } from 'vitest';
 import * as git from '../../src/integrations/git/index.js';
 import { BASE_IMAGE, PEN_USER } from '../../src/modules/base-image/index.js';
 import type { Config } from '../../src/modules/config/index.js';
-import {
-    cloneFolder,
-    createPenRecord,
-    findPenRecord,
-    penPaths,
-    type PenRecord,
-} from '../../src/modules/pen-records/index.js';
+import { cloneFolder, findPenRecord, penPaths, type PenRecord } from '../../src/modules/pen-records/index.js';
 import { runInPen } from '../../src/modules/run-in-pen/index.js';
-import { readGitHubToken, type Secrets } from '../../src/modules/secrets/index.js';
+import { readSecrets } from '../../src/modules/secrets/index.js';
 import {
     StartPenContainerStep,
     startPenContainer,
     type StartedContainer,
 } from '../../src/modules/start-pen-container/index.js';
 import {
-    PLAYGROUND,
     PLAYGROUND_WORKSPACE,
-    deleteContainers,
+    clonePlayground,
     inspectContainer,
     listContainerIds,
     makeDotfiles,
-    useRealSecrets,
-    useStubTools,
-} from './helpers.js';
+    runDocker,
+    useTestPens,
+} from './helpers/index.js';
 
-const suffix = Math.random().toString(36).slice(2, 7);
-const made: string[] = [];
-
-let secrets: Secrets;
-beforeAll(async () => {
-    secrets = useRealSecrets();
-    await useStubTools();
-});
-afterAll(() => {
-    for (const name of made) deleteContainers(name);
-});
-
-async function preparePen({ name, branch }: { name: string; branch: string }): Promise<PenRecord> {
-    made.push(name);
-    const record = createPenRecord({ name, repo: PLAYGROUND, startBranch: branch });
-    await git.cloneRepository({
-        token: readGitHubToken(secrets),
-        repo: PLAYGROUND,
-        branch,
-        folder: cloneFolder(record),
-    });
-    return record;
-}
+const pens = useTestPens();
 
 function start({ record, config }: { record: PenRecord; config: Config }): Promise<StartedContainer> {
     const steps: StartPenContainerStep[] = [];
-    return startPenContainer({ record, config, secrets, onProgress: ({ step }) => steps.push(step) });
+    return startPenContainer({ record, config, secrets: readSecrets(), onProgress: ({ step }) => steps.push(step) });
 }
 
 async function runScript({ started, script }: { started: StartedContainer; script: string }): Promise<string> {
@@ -65,18 +35,18 @@ async function runScript({ started, script }: { started: StartedContainer; scrip
 }
 
 function tokenValues(): string[] {
-    return Object.values(secrets);
+    return Object.values(readSecrets());
 }
 
 describe('a pen with dotfiles', () => {
-    const name = `test-start-${suffix}`;
+    const name = pens.nameFor('start');
     let record: PenRecord;
     let started: StartedContainer;
     let dotfiles: string;
 
     it('starts from the base image, with the dotfiles installed and the image recorded', async () => {
         dotfiles = makeDotfiles();
-        record = await preparePen({ name, branch: 'simple' });
+        record = await clonePlayground({ name, branch: 'simple' });
         started = await start({ record, config: { dotfiles: { path: dotfiles } } });
         expect(started.workspaceFolder).toBe(PLAYGROUND_WORKSPACE);
         expect(await runScript({ started, script: 'cat ~/.dotfiles-installs' })).toBe('installed');
@@ -144,7 +114,7 @@ describe('a pen with dotfiles', () => {
     });
 
     it('starts a stopped container again without installing the dotfiles again', async () => {
-        execFileSync('docker', ['stop', '-t', '1', started.containerId], { stdio: 'ignore' });
+        runDocker('stop', '-t', '1', started.containerId);
         const again = await start({ record: findPenRecord(name) ?? record, config: { dotfiles: { path: dotfiles } } });
         expect(again.containerId).toBe(started.containerId);
         expect(await runScript({ started: again, script: 'cat ~/.dotfiles-installs' })).toBe('installed');
@@ -153,7 +123,7 @@ describe('a pen with dotfiles', () => {
 
 describe('a pen without dotfiles', () => {
     it('gets your git name and email', async () => {
-        const record = await preparePen({ name: `test-plain-${suffix}`, branch: 'main' });
+        const record = await clonePlayground({ name: pens.nameFor('plain'), branch: 'main' });
         const started = await start({ record, config: {} });
         const identity = await git.findHostIdentity();
         expect(await runScript({ started, script: 'git config user.name || echo none' })).toBe(
