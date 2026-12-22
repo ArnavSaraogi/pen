@@ -38,6 +38,8 @@ cd pen
 npm install && npm run build && npm install -g --install-links=false .
 pen setup     # asks for the two tokens, and your dotfiles folder
 pen doctor    # checks everything pen needs
+
+pen completion >> ~/.zshrc    # optional: tab completion in zsh
 ```
 
 ### Commands
@@ -51,7 +53,6 @@ pen doctor    # checks everything pen needs
 | `pen stop <name> \| --all [--force]` | Stops containers to free memory. |
 | `pen rm <name> [--force] [--purge]` | Deletes the pen's container and clone, and keeps its chats. It refuses while there's work that isn't on GitHub, unless you add `--force`. `--purge` deletes everything. |
 | `pen prune` | Purges removed pens not used for 30 days. |
-| `pen completion` | Prints the zsh function for tab completion. Run `pen completion >> ~/.zshrc` once, then open a new terminal. |
 | `pen setup`, `pen doctor`, `pen update` | Tokens and dotfiles, checks, and updating Claude Code and the base image. A new base image is for new pens. Pens you already have keep the old one, which is deleted once no pen uses it. |
 
 Closing the terminal Claude is open in stops Claude. To keep sessions alive when you disconnect, run `pen` in tmux.
