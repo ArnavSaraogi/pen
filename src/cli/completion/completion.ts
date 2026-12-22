@@ -2,7 +2,6 @@ import { ArgumentKind, GLOBAL_OPTIONS, splitCommandLine } from '../arguments/ind
 import { assertNever } from '../../platform/enums/index.js';
 import type { CompletablePen, SuggestedPensParams, SuggestedWordsParams, Suggestion } from './types.js';
 
-/** The zsh function runs it for each Tab. */
 export const COMPLETE_COMMAND = 'complete';
 
 export const ZSH_FUNCTION = `# Tab completion for pen, printed by \`pen completion\`.
@@ -17,20 +16,21 @@ function suggestedPens({ kind, pens }: SuggestedPensParams): readonly Completabl
     switch (kind) {
         case ArgumentKind.CurrentPen:
             return pens.filter((pen) => !pen.isRemoved);
-        case ArgumentKind.AnyPen:
+        case ArgumentKind.CurrentOrRemovedPen:
             return pens;
         default:
             return assertNever(kind);
     }
 }
 
-export function suggestedWords({ words, commands, pens }: SuggestedWordsParams): readonly Suggestion[] {
-    const finishedWords = words.slice(0, -1);
+export function suggestedWords({ typedWords, commands, pens }: SuggestedWordsParams): readonly Suggestion[] {
+    const finishedWords = typedWords.slice(0, -1);
+    const currentWord = typedWords.at(-1) ?? '';
     const { commandName, commandArguments } = splitCommandLine(finishedWords);
     const command = commands.find(({ name }) => name === commandName);
     if (commandName !== undefined && command === undefined) return [];
 
-    if (words.at(-1)?.startsWith('-') === true) {
+    if (currentWord.startsWith('-')) {
         const options = command === undefined ? GLOBAL_OPTIONS : (command.options ?? {});
         return Object.keys(options)
             .map((option) => ({ word: `--${option}` }))
@@ -47,8 +47,7 @@ export function suggestedWords({ words, commands, pens }: SuggestedWordsParams):
     }));
 }
 
-/** The form zsh's _describe takes: one `word:description` per line. */
-export function formatSuggestions(suggestions: readonly Suggestion[]): string {
+export function formatForZsh(suggestions: readonly Suggestion[]): string {
     return suggestions
         .map(({ word, description }) => (description === undefined ? word : `${word}:${description}`))
         .join('\n');

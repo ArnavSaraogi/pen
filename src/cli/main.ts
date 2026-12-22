@@ -8,7 +8,7 @@ import {
     splitCommandLine,
 } from './arguments/index.js';
 import { COMMANDS, type Command } from './commands/index.js';
-import { COMPLETE_COMMAND, formatSuggestions, suggestedWords, type CompletablePen } from './completion/index.js';
+import { COMPLETE_COMMAND, formatForZsh, suggestedWords, type CompletablePen } from './completion/index.js';
 import { printMessage, printResult } from './terminal/index.js';
 import { findErrorHint } from '../modules/error-hints/index.js';
 import { hasClone, listPenRecords } from '../modules/pen-records/index.js';
@@ -65,8 +65,8 @@ async function runCommandLine({ argv, commands }: RunPenParams): Promise<number>
     }
 
     if (commandName === COMPLETE_COMMAND) {
-        const suggestions = suggestedWords({ words: commandArguments, commands, pens: listCompletablePens() });
-        printResult(formatSuggestions(suggestions));
+        const suggestions = suggestedWords({ typedWords: commandArguments, commands, pens: listCompletablePens() });
+        printResult(formatForZsh(suggestions));
         return ExitCode.Success;
     }
 

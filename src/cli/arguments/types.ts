@@ -1,10 +1,8 @@
 import type { ParseArgsOptionsConfig } from 'node:util';
 
-/** What a command's arguments name, for tab completion. */
 export enum ArgumentKind {
     CurrentPen = 'current-pen',
-    /** Removed pens too. */
-    AnyPen = 'any-pen',
+    CurrentOrRemovedPen = 'current-or-removed-pen',
 }
 
 export interface CommandHelp {

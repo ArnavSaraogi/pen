@@ -15,8 +15,7 @@ export interface CompletablePen {
 }
 
 export interface SuggestedWordsParams {
-    /** What's typed after `pen`. The last one is still being typed, and may be empty. */
-    readonly words: readonly string[];
+    readonly typedWords: readonly string[];
     readonly commands: readonly CompletableCommand[];
     readonly pens: readonly CompletablePen[];
 }

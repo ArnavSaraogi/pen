@@ -15,7 +15,7 @@ export const rmCommand: Command = {
         '--purge deletes everything, chats included.',
     ],
     options: { force: { type: 'boolean' }, purge: { type: 'boolean' } },
-    positionals: { min: 1, max: 1, kind: ArgumentKind.AnyPen },
+    positionals: { min: 1, max: 1, kind: ArgumentKind.CurrentOrRemovedPen },
     async run({ positionals, values }) {
         const name = positionals[0] ?? '';
         const outcome = await removePen({ name, isForced: values.force === true, isPurged: values.purge === true });
