@@ -63,7 +63,7 @@ Every pen runs from Microsoft's [universal image](https://github.com/devcontaine
 
 [`examples/dotfiles`](examples/dotfiles): a dotfiles folder with an install script that works in containers. It links your `~/.gitconfig` and Claude's `CLAUDE.md`, `skills/` and `agents/`.
 
-`pen` mounts your dotfiles at `~/dotfiles` in each pen and runs the install script once in each new container. Point `pen` at them with `pen setup`, or in `~/.config/pen/config.json`:
+`pen` copies your dotfiles to `~/dotfiles` in each new pen and runs the install script there. Pens you already have keep the copy they started with. Point `pen` at them with `pen setup`, or in `~/.config/pen/config.json`:
 
 ```json
 {

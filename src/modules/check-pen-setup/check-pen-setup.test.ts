@@ -1,8 +1,5 @@
-import { chmodSync, mkdirSync, mkdtempSync, writeFileSync } from 'node:fs';
-import { tmpdir } from 'node:os';
-import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
-import { checkDotfiles, checkTokens, isVersionAtLeast } from './check-pen-setup.js';
+import { checkDotfilesSetup, checkTokens, isVersionAtLeast } from './check-pen-setup.js';
 import { CheckStatus } from './types.js';
 
 describe('pen doctor', () => {
@@ -21,29 +18,11 @@ describe('pen doctor', () => {
         expect(results[1]?.fix).toContain('claude setup-token');
     });
 
-    it('warns when there is no dotfiles folder', async () => {
-        const [result] = await checkDotfiles({ config: {}, secrets: {} });
-        expect(result?.status).toBe(CheckStatus.Warning);
-        expect(result?.message).toContain('no dotfiles folder');
-    });
-
-    it('checks the dotfiles folder and its install script', async () => {
-        const folder = mkdtempSync(join(tmpdir(), 'pen-dotfiles-'));
-        const config = { dotfiles: { path: folder } };
-        expect((await checkDotfiles({ config, secrets: {} }))[0]?.message).toContain('has no install.sh');
-
-        writeFileSync(join(folder, 'install.sh'), '#!/bin/sh\n');
-        chmodSync(join(folder, 'install.sh'), 0o644);
-        expect((await checkDotfiles({ config, secrets: {} }))[0]?.message).toContain("isn't executable");
-
-        chmodSync(join(folder, 'install.sh'), 0o755);
-        expect((await checkDotfiles({ config, secrets: {} }))[0]?.status).toBe(CheckStatus.Ok);
-
-        const missing = { dotfiles: { path: join(folder, 'nope') } };
-        expect((await checkDotfiles({ config: missing, secrets: {} }))[0]?.message).toContain("doesn't exist");
-
-        mkdirSync(join(folder, 'sub'));
-        const custom = { dotfiles: { path: folder, install: 'make install' } };
-        expect((await checkDotfiles({ config: custom, secrets: {} }))[0]?.status).toBe(CheckStatus.Ok);
+    it('warns without a dotfiles folder, and reports one with a problem', () => {
+        const [none] = checkDotfilesSetup({ config: {}, secrets: {} });
+        expect(none?.status).toBe(CheckStatus.Warning);
+        const [missing] = checkDotfilesSetup({ config: { dotfiles: { path: '/no/such/folder' } }, secrets: {} });
+        expect(missing?.status).toBe(CheckStatus.Failure);
+        expect(missing?.message).toBe("dotfiles: /no/such/folder doesn't exist.");
     });
 });

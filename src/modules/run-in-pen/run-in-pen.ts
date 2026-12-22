@@ -10,9 +10,9 @@ const RUN_WITH_TOOLS_ON_PATH = `PATH="${TOOLS_BIN_FOLDER}:$PATH"; export PATH; e
 
 export async function determinePenEnvironment({
     secrets,
-    dotfiles,
+    hasDotfiles,
 }: DeterminePenEnvironmentParams): Promise<Readonly<Record<string, string>>> {
-    const identity = dotfiles === undefined ? await git.findHostIdentity() : undefined;
+    const identity = hasDotfiles ? undefined : await git.findHostIdentity();
     const identitySettings =
         identity === undefined
             ? []

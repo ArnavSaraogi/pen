@@ -1,5 +1,6 @@
 export {
     HELPER_IMAGE,
+    copyFolderIntoContainer,
     createVolume,
     deleteContainer,
     findVolumeLabels,
@@ -18,6 +19,7 @@ export {
     ContainerState,
     MountKind,
     type Container,
+    type CopyFolderIntoContainerParams,
     type CreateVolumeParams,
     type Labels,
     type Mount,

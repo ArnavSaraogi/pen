@@ -5,6 +5,7 @@ import {
     Access,
     ContainerState,
     type Container,
+    type CopyFolderIntoContainerParams,
     type CreateVolumeParams,
     type Labels,
     type Mount,
@@ -152,6 +153,20 @@ export async function runContainer({
 
 export async function startContainer({ containerId, logFile }: StartContainerParams): Promise<void> {
     await runProgram({ program: Program.Docker, args: ['start', containerId], logFile });
+}
+
+/** `/.` copies what is in the folder, and `--archive` keeps the files' owner and permissions. */
+export async function copyFolderIntoContainer({
+    containerId,
+    folder,
+    folderInContainer,
+    logFile,
+}: CopyFolderIntoContainerParams): Promise<void> {
+    await runProgram({
+        program: Program.Docker,
+        args: ['cp', '--archive', `${folder}/.`, `${containerId}:${folderInContainer}`],
+        logFile,
+    });
 }
 
 /** Docker's own default for TERM has only 8 colors. */

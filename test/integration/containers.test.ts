@@ -1,4 +1,4 @@
-import { appendFileSync, readFileSync, statSync, writeFileSync } from 'node:fs';
+import { appendFileSync, readFileSync, rmSync, statSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import * as git from '../../src/integrations/git/index.js';
@@ -60,7 +60,7 @@ describe('a pen with dotfiles', () => {
         expect(inspection.HostConfig.Privileged).toBe(false);
     });
 
-    it('mounts the clone, the Claude folder, the dotfiles and the tools', () => {
+    it('mounts the clone, the Claude folder and the tools', () => {
         const mounts = Object.fromEntries(
             inspectContainer(started.containerId).Mounts.map((mount) => [
                 mount.Destination,
@@ -68,9 +68,14 @@ describe('a pen with dotfiles', () => {
             ]),
         );
         expect(mounts[`${PEN_USER.home}/.claude`]).toBe(penPaths(name).claudeFolder);
-        expect(mounts[`${PEN_USER.home}/dotfiles`]).toBe(dotfiles);
         expect(mounts['/opt/pen']).toBe('pen-tools-stub');
         expect(mounts[PLAYGROUND_WORKSPACE]).toBe(cloneFolder(record));
+        expect(Object.values(mounts)).not.toContain(dotfiles);
+    });
+
+    it('has its own copy of the dotfiles', async () => {
+        await runScript({ started, script: 'echo changed >> ~/dotfiles/install.sh' });
+        expect(readFileSync(join(dotfiles, 'install.sh'), 'utf8')).not.toContain('changed');
     });
 
     it("runs commands as the pen's user, in the clone, with the tools on PATH and the repo's tests passing", async () => {
@@ -114,7 +119,8 @@ describe('a pen with dotfiles', () => {
         for (const token of tokenValues()) expect(log.includes(token)).toBe(false);
     });
 
-    it('starts a stopped container again without installing the dotfiles again', async () => {
+    it('starts a stopped container again without needing the dotfiles', async () => {
+        rmSync(dotfiles, { recursive: true });
         runDocker('stop', '-t', '1', started.containerId);
         const again = await start({ record: findPenRecord(name) ?? record, config: { dotfiles: { path: dotfiles } } });
         expect(again.containerId).toBe(started.containerId);

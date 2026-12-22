@@ -61,6 +61,13 @@ export interface RunContainerParams {
     readonly logFile: string;
 }
 
+export interface CopyFolderIntoContainerParams {
+    readonly containerId: string;
+    readonly folder: string;
+    readonly folderInContainer: string;
+    readonly logFile: string;
+}
+
 export interface StartContainerParams {
     readonly containerId: string;
     readonly logFile: string;

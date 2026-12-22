@@ -5,6 +5,7 @@ import { writeLogEntry } from '../../platform/log/index.js';
 import { checkMachine } from '../base-image/index.js';
 import { readConfig } from '../config/index.js';
 import { PenDataPart, deletePenData } from '../delete-pen-data/index.js';
+import { checkDotfiles, findDotfiles } from '../dotfiles/index.js';
 import { checkPenName, cloneFolder, createPenRecord, isPenNameTaken, penPaths } from '../pen-records/index.js';
 import { runWithPenLock } from '../pen-lock/index.js';
 import { updateToolsOnceADay } from '../tools-volume/index.js';
@@ -34,6 +35,8 @@ async function createPenWithLock({
     const token = readGitHubToken(secrets);
     readClaudeToken(secrets);
     const config = readConfig();
+    const dotfiles = findDotfiles(config);
+    if (dotfiles !== undefined) checkDotfiles(dotfiles);
     const repository = await github.readRepository({ token, repo });
     const branch = fromBranch ?? repository.defaultBranch;
     if (

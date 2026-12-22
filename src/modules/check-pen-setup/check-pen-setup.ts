@@ -1,5 +1,3 @@
-import { accessSync, constants, statSync } from 'node:fs';
-import { join } from 'node:path';
 import * as claude from '../../integrations/claude/index.js';
 import * as docker from '../../integrations/docker/index.js';
 import * as git from '../../integrations/git/index.js';
@@ -8,7 +6,8 @@ import { PenError } from '../../platform/errors/index.js';
 import { assertNever } from '../../platform/enums/index.js';
 import { secretsFile } from '../../platform/paths/index.js';
 import { PEN_USER, checkMachine } from '../base-image/index.js';
-import { DEFAULT_DOTFILES_INSTALL, findDotfiles, readConfig } from '../config/index.js';
+import { readConfig } from '../config/index.js';
+import { checkDotfiles, findDotfiles } from '../dotfiles/index.js';
 import { HELPER_VERSION, readToolVersions, toolsVolumeName } from '../tools-volume/index.js';
 import {
     findClaudeToken,
@@ -191,83 +190,18 @@ export async function checkTokens({ secrets }: SetupFiles): Promise<readonly Che
     ];
 }
 
-function isFile(path: string): boolean {
-    try {
-        return statSync(path).isFile();
-    } catch {
-        return false;
-    }
-}
-
-function isFolder(path: string): boolean {
-    try {
-        return statSync(path).isDirectory();
-    } catch {
-        return false;
-    }
-}
-
-function isExecutable(path: string): boolean {
-    try {
-        accessSync(path, constants.X_OK);
-        return true;
-    } catch {
-        return false;
-    }
-}
-
-export function checkDotfiles({ config }: SetupFiles): Promise<readonly CheckResult[]> {
-    if (config === undefined) return Promise.resolve([]);
+export function checkDotfilesSetup({ config }: SetupFiles): readonly CheckResult[] {
+    if (config === undefined) return [];
     const dotfiles = findDotfiles(config);
     if (dotfiles === undefined) {
-        return Promise.resolve([
-            {
-                status: CheckStatus.Warning,
-                message: 'no dotfiles folder (optional: `pen setup` adds one)',
-            },
-        ]);
+        return [{ status: CheckStatus.Warning, message: 'no dotfiles folder (optional: `pen setup` adds one)' }];
     }
-    if (!isFolder(dotfiles.path)) {
-        return Promise.resolve([
-            {
-                status: CheckStatus.Failure,
-                message: `the dotfiles folder ${dotfiles.path} doesn't exist`,
-                fix: 'Run `pen setup` to change it, or create the folder.',
-            },
-        ]);
+    try {
+        checkDotfiles(dotfiles);
+    } catch (error) {
+        return [failureFrom(error)];
     }
-    const script = dotfiles.install.trim().split(/\s+/)[0] ?? '';
-    const scriptPath = join(dotfiles.path, script);
-    if (!isFile(scriptPath)) {
-        const isCommand = dotfiles.install !== DEFAULT_DOTFILES_INSTALL && !script.includes('/');
-        if (isCommand) {
-            return Promise.resolve([
-                {
-                    status: CheckStatus.Ok,
-                    message: `dotfiles: ${dotfiles.path}, installed with \`${dotfiles.install}\``,
-                },
-            ]);
-        }
-        return Promise.resolve([
-            {
-                status: CheckStatus.Failure,
-                message: `the dotfiles folder has no ${script}`,
-                fix: `Add an install script at ${scriptPath}, or set "dotfiles.install" in config.json.`,
-            },
-        ]);
-    }
-    if (!isExecutable(scriptPath)) {
-        return Promise.resolve([
-            {
-                status: CheckStatus.Failure,
-                message: `${scriptPath} isn't executable`,
-                fix: `Run \`chmod +x ${scriptPath}\`.`,
-            },
-        ]);
-    }
-    return Promise.resolve([
-        { status: CheckStatus.Ok, message: `dotfiles: ${dotfiles.path}, installed with ${dotfiles.install}` },
-    ]);
+    return [{ status: CheckStatus.Ok, message: `dotfiles: ${dotfiles.path}, installed with \`${dotfiles.install}\`` }];
 }
 
 const SETUP_CHECKS: readonly SetupCheck[] = [
@@ -276,7 +210,7 @@ const SETUP_CHECKS: readonly SetupCheck[] = [
     checkPrograms,
     checkToolsVolume,
     checkTokens,
-    checkDotfiles,
+    checkDotfilesSetup,
 ];
 
 export async function checkPenSetup({ onResult }: CheckPenSetupParams): Promise<readonly CheckResult[]> {

@@ -2,15 +2,14 @@
 # An example dotfiles install script for pen. Codespaces runs
 # dotfiles the same way.
 #
-# pen mounts your dotfiles folder at ~/dotfiles and runs this script there
-# once, when a pen's container is created. It has to work inside a container:
+# pen copies your dotfiles folder to ~/dotfiles in each new container and runs
+# this script there once. It has to work inside a container:
 # no systemd, no login session, no sudo prompts. Running it twice is harmless.
 set -eu
 
 here=$(cd "$(dirname "$0")" && pwd)
 
-# link <file in dotfiles> <where it goes>: a symlink, so edits in your
-# dotfiles show up right away. Files you don't have are skipped.
+# link <file in dotfiles> <where it goes>. Files you don't have are skipped.
 link() {
   [ -e "$here/$1" ] || return 0
   mkdir -p "$(dirname "$2")"

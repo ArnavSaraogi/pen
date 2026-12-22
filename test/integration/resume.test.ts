@@ -127,7 +127,7 @@ describe('pen resume', () => {
 
     it('finishes a pen new that was interrupted', async () => {
         const other = pens.nameFor('resi');
-        const waitTheFirstTime = '[ -e waited ] || { touch waited; sleep 60; }';
+        const waitTheFirstTime = '[ -e ~/.claude/waited ] || { touch ~/.claude/waited; sleep 60; }';
         await runWithConfig({
             config: { dotfiles: { path: makeDotfiles(waitTheFirstTime) } },
             run: async () => {

@@ -1,10 +1,9 @@
 import { mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
-import { homedir } from 'node:os';
-import { dirname, join } from 'node:path';
+import { dirname } from 'node:path';
 import { beforeEach, describe, expect, it } from 'vitest';
 import { PenError } from '../../platform/errors/index.js';
 import { configFile, configFolder } from '../../platform/paths/index.js';
-import { findDotfiles, readConfig, writeConfig } from './config.js';
+import { readConfig, writeConfig } from './config.js';
 
 function writeConfigText(text: string) {
     mkdirSync(dirname(configFile()), { recursive: true });
@@ -18,14 +17,12 @@ beforeEach(() => {
 describe('config.json', () => {
     it('means all defaults when missing', () => {
         expect(readConfig()).toEqual({});
-        expect(findDotfiles({})).toBeUndefined();
     });
 
-    it('reads every setting, with install.sh as the default install command', () => {
-        writeConfigText(JSON.stringify({ dotfiles: { path: '~/dotfiles' }, maxRunning: 3 }));
-        const config = readConfig();
-        expect(config.maxRunning).toBe(3);
-        expect(findDotfiles(config)).toEqual({ path: join(homedir(), 'dotfiles'), install: 'install.sh' });
+    it('reads every setting', () => {
+        const config = { dotfiles: { path: '~/dotfiles', install: 'make' }, maxRunning: 3 };
+        writeConfigText(JSON.stringify(config));
+        expect(readConfig()).toEqual(config);
     });
 
     it('writes what it reads back', () => {

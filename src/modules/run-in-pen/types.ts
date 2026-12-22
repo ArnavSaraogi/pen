@@ -1,4 +1,3 @@
-import type { Dotfiles } from '../config/index.js';
 import type { Secrets } from '../secrets/index.js';
 
 export interface PenTarget {
@@ -9,7 +8,8 @@ export interface PenTarget {
 
 export interface DeterminePenEnvironmentParams {
     readonly secrets: Secrets;
-    readonly dotfiles: Dotfiles | undefined;
+    /** Dotfiles bring their own git name and email. */
+    readonly hasDotfiles: boolean;
 }
 
 export interface RunInPenParams {
