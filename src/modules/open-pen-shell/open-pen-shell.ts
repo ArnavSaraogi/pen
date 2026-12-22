@@ -34,8 +34,7 @@ export async function openPenShell({ name, onProgress }: OpenPenShellParams): Pr
     markPenUsed(started.record);
     try {
         const output = await runInPen({
-            pen: started.record,
-            environment: started.environment,
+            target: started,
             command: ['sh', '-c', SHELL_SCRIPT],
             isInteractive: true,
             isFailureAllowed: true,

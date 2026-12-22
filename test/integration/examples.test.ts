@@ -4,6 +4,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import * as devcontainer from '../../src/integrations/devcontainer/index.js';
+import { PEN_USER } from '../../src/modules/base-image/index.js';
 import { findMainContainer } from '../../src/modules/pen-docker-objects/index.js';
 import { configFile } from '../../src/platform/paths/index.js';
 import { PLAYGROUND, PLAYGROUND_WORKSPACE, deleteLabelled, useRealSecrets, useStubTools } from './helpers.js';
@@ -52,11 +53,11 @@ describe('the example dotfiles', () => {
         const runInPen = (script: string): string =>
             execFileSync(
                 'docker',
-                ['exec', '-u', 'node', '-e', 'CLAUDE_CONFIG_DIR=/home/node/.claude', container, 'sh', '-c', script],
+                ['exec', '-e', `CLAUDE_CONFIG_DIR=${PEN_USER.home}/.claude`, container, 'sh', '-c', script],
                 { encoding: 'utf8' },
             ).trim();
-        expect(runInPen('readlink ~/.gitconfig')).toBe('/home/node/dotfiles/gitconfig');
-        expect(runInPen('readlink ~/.claude/CLAUDE.md')).toBe('/home/node/dotfiles/claude/CLAUDE.md');
+        expect(runInPen('readlink ~/.gitconfig')).toBe(`${PEN_USER.home}/dotfiles/gitconfig`);
+        expect(runInPen('readlink ~/.claude/CLAUDE.md')).toBe(`${PEN_USER.home}/dotfiles/claude/CLAUDE.md`);
         expect(
             runInPen(
                 'test -f ~/.claude/settings.json && ! test -L ~/.claude/settings.json && cat ~/.claude/settings.json',
@@ -68,7 +69,7 @@ describe('the example dotfiles', () => {
         runInPen('echo "{}" > ~/.claude/settings.json && cd ~/dotfiles && ./install.sh');
         expect(runInPen('grep -c bashrc.mine ~/.bashrc')).toBe('1');
         expect(runInPen('cat ~/.claude/settings.json')).toBe('{}');
-        const alias = spawnSync('docker', ['exec', '-u', 'node', container, 'bash', '-ic', 'alias gs'], {
+        const alias = spawnSync('docker', ['exec', container, 'bash', '-ic', 'alias gs'], {
             encoding: 'utf8',
         });
         expect(alias.stdout).toContain('git status --short');

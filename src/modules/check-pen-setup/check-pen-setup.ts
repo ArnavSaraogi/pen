@@ -8,6 +8,7 @@ import * as github from '../../integrations/github/index.js';
 import { PenError } from '../../platform/errors/index.js';
 import { assertNever } from '../../platform/enums/index.js';
 import { secretsFile } from '../../platform/paths/index.js';
+import { PEN_USER, checkMachine } from '../base-image/index.js';
 import { DEFAULT_DOTFILES_INSTALL, findDotfiles, readConfig } from '../config/index.js';
 import { HELPER_VERSION, readToolVersions, toolsVolumeName } from '../tools-volume/index.js';
 import {
@@ -46,19 +47,13 @@ function failureFrom(error: unknown): CheckResult {
     return { status: CheckStatus.Failure, message: error.message, fix: error.hint };
 }
 
-export function checkPlatform(): Promise<readonly CheckResult[]> {
-    const arch = process.arch === 'x64' ? 'x86_64' : process.arch;
-    const supported = process.platform === 'linux' && (process.arch === 'x64' || process.arch === 'arm64');
-    if (!supported) {
-        return Promise.resolve([
-            {
-                status: CheckStatus.Failure,
-                message: `${process.platform} ${arch} isn't supported`,
-                fix: 'pen runs on Linux, on x86_64 or arm64.',
-            },
-        ]);
+export function checkThisMachine(): Promise<readonly CheckResult[]> {
+    try {
+        checkMachine();
+    } catch (error) {
+        return Promise.resolve([failureFrom(error)]);
     }
-    return Promise.resolve([{ status: CheckStatus.Ok, message: `Linux ${arch}` }]);
+    return Promise.resolve([{ status: CheckStatus.Ok, message: `Linux x86_64, user ID ${PEN_USER.id}` }]);
 }
 
 function checkDockerBuildx(version: string | undefined): CheckResult {
@@ -308,7 +303,7 @@ export function checkDotfiles({ config }: SetupFiles): Promise<readonly CheckRes
 }
 
 const SETUP_CHECKS: readonly SetupCheck[] = [
-    checkPlatform,
+    checkThisMachine,
     checkDocker,
     checkPrograms,
     checkToolsVolume,

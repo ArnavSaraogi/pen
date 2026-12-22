@@ -90,17 +90,8 @@ echo "helper $(sed -n 's/^# pen-helper version //p' ${HELPER_PATH} 2>/dev/null |
     };
 }
 
-function ghArchitecture(): string {
-    if (process.arch === 'x64') return 'amd64';
-    if (process.arch === 'arm64') return 'arm64';
-    throw new PenError({
-        message: `pen doesn't support ${process.arch} machines.`,
-        hint: 'pen runs on Linux, on x86_64 or arm64.',
-    });
-}
-
 function formatGhInstallScript(version: string): string {
-    const name = `gh_${version}_linux_${ghArchitecture()}`;
+    const name = `gh_${version}_linux_amd64`;
     const base = `https://github.com/cli/cli/releases/download/v${version}`;
     return `
 tmp=$(mktemp -d)

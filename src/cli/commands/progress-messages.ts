@@ -25,8 +25,8 @@ export function printProgress(progress: Progress): void {
         case ToolsVolumeStep.UpdateFailed:
             printMessage(`pen: couldn't update ${Object.values(TOOL_NAMES).join(' and ')}: ${progress.problem}`);
             return;
-        case StartPenContainerStep.Building:
-            printMessage('building the container...');
+        case StartPenContainerStep.DownloadingImage:
+            printMessage('downloading the base image (4 GB, only the first time)...');
             return;
         case StartPenContainerStep.Starting:
             printMessage('starting the container...');

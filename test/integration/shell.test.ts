@@ -1,6 +1,7 @@
 import { execFileSync, spawnSync, type SpawnSyncReturns } from 'node:child_process';
 import { renameSync } from 'node:fs';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import { BASE_IMAGE, PEN_USER } from '../../src/modules/base-image/index.js';
 import { isClaudeRunning } from '../../src/modules/claude-in-pen/index.js';
 import { findMainContainer, isContainerRunning } from '../../src/modules/pen-docker-objects/index.js';
 import { cloneFolder, findPenRecord } from '../../src/modules/pen-records/index.js';
@@ -52,7 +53,7 @@ describe('pen shell', () => {
             'clear; echo "IN=$PWD CFG=$CLAUDE_CONFIG_DIR"; command -v claude; command -v gh; test -n "$GH_TOKEN" && echo GH-TOKEN-SET',
         );
         let screen = await shell.waitFor('GH-TOKEN-SET');
-        expect(screen).toContain(`IN=${PLAYGROUND_WORKSPACE} CFG=/home/node/.claude`);
+        expect(screen).toContain(`IN=${PLAYGROUND_WORKSPACE} CFG=${PEN_USER.home}/.claude`);
         expect(screen).toContain('/opt/pen/bin/claude');
         expect(screen).toContain('/opt/pen/bin/gh');
 
@@ -77,7 +78,7 @@ describe('pen shell', () => {
         await shell.waitFor('PEN_EXIT=0');
         const restarted = await findMainContainer(name);
         expect(restarted !== undefined && isContainerRunning(restarted)).toBe(true);
-        expect(findPenRecord(name)?.image).toBe(`pen-${name}`);
+        expect(findPenRecord(name)?.image).toBe(BASE_IMAGE);
     }, 180_000);
 
     it('says to run pen resume first on a removed pen', () => {

@@ -8,12 +8,16 @@ export {
     findImageDetails,
     findVolumeLabels,
     formatLabelArguments,
+    hasImage,
     listContainers,
+    pullImage,
     readComposeModel,
     readVersions,
+    runContainer,
     runHelperContainer,
     runInContainer,
     runScriptInImage,
+    startContainer,
     stopContainers,
 } from './docker.js';
 export {
@@ -31,8 +35,10 @@ export {
     type ListContainersParams,
     type Mount,
     type ReadComposeModelParams,
+    type RunContainerParams,
     type RunHelperContainerParams,
     type RunInContainerParams,
     type RunScriptInImageParams,
+    type StartContainerParams,
     type Versions,
 } from './types.js';
