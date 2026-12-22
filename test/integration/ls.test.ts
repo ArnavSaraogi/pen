@@ -2,9 +2,9 @@ import { execFileSync, spawnSync } from 'node:child_process';
 import { renameSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
-import { findMainContainer } from '../../src/modules/pen-docker-objects/index.js';
+import { findPenContainer } from '../../src/modules/pen-containers/index.js';
 import { cloneFolder } from '../../src/modules/pen-records/index.js';
-import { PLAYGROUND, deleteLabelled, useRealSecrets, useStubTools } from './helpers.js';
+import { PLAYGROUND, deleteContainers, useRealSecrets, useStubTools } from './helpers.js';
 import { PEN, openTerminal, type Terminal } from './terminal.js';
 
 const name = `test-ls-${Math.random().toString(36).slice(2, 7)}`;
@@ -17,7 +17,7 @@ beforeAll(async () => {
 });
 afterAll(() => {
     terminal?.close();
-    deleteLabelled(name);
+    deleteContainers(name);
 });
 
 function runLs(...args: string[]): { lines: string[]; stderr: string } {
@@ -70,7 +70,7 @@ describe('pen ls', () => {
     }, 60_000);
 
     it('shows it stopped when the container is stopped, still counting work', async () => {
-        const container = await findMainContainer(name);
+        const container = await findPenContainer(name);
         execFileSync('docker', ['stop', '-t', '1', container?.id ?? ''], { stdio: 'ignore' });
         expect(splitColumns(runLs().lines[1]).slice(2, 4)).toEqual(['stopped', '1 file changed']);
     }, 60_000);

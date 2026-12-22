@@ -15,7 +15,7 @@ import { HELPER_PATH } from '../../src/modules/tools-volume/index.js';
 import { runInPen } from '../../src/modules/run-in-pen/index.js';
 import { readGitHubToken, type Secrets } from '../../src/modules/secrets/index.js';
 import { startPenContainer, type StartedContainer } from '../../src/modules/start-pen-container/index.js';
-import { PLAYGROUND, PLAYGROUND_WORKSPACE, deleteLabelled, useRealSecrets, useStubTools } from './helpers.js';
+import { PLAYGROUND, PLAYGROUND_WORKSPACE, deleteContainers, useRealSecrets, useStubTools } from './helpers.js';
 
 const name = `test-open-${Math.random().toString(36).slice(2, 7)}`;
 let secrets: Secrets;
@@ -34,7 +34,7 @@ beforeAll(async () => {
     started = await startPenContainer({ record, config: {}, secrets, onProgress: () => undefined });
 }, 600_000);
 afterAll(() => {
-    deleteLabelled(name);
+    deleteContainers(name);
 });
 
 interface StubCall {

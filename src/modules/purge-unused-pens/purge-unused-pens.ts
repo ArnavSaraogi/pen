@@ -14,13 +14,7 @@ import type {
 export const KEEP_DAYS = 30;
 const DAY_MS = 24 * 60 * 60 * 1000;
 const PURGE_JOB = 'pruned';
-const PURGE_PARTS = [
-    PenDataPart.DockerObjects,
-    PenDataPart.GeneratedConfig,
-    PenDataPart.Clone,
-    PenDataPart.PenFolder,
-    PenDataPart.BuildLog,
-];
+const PURGE_PARTS = [PenDataPart.Container, PenDataPart.Clone, PenDataPart.PenFolder, PenDataPart.StartLog];
 
 export function choosePensToPurge({ candidates, now }: ChoosePensToPurgeParams): readonly PenRecord[] {
     return candidates

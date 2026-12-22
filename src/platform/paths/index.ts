@@ -1,5 +1,4 @@
 export {
-    buildsFolder,
     configFile,
     configFolder,
     dataFolder,
@@ -7,5 +6,6 @@ export {
     logFile,
     pensFolder,
     secretsFile,
+    startLogsFolder,
     xdgStateFolder,
 } from './paths.js';

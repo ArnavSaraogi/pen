@@ -2,7 +2,7 @@ import { existsSync, mkdirSync, readdirSync, renameSync, writeFileSync } from 'n
 import { join } from 'node:path';
 import { PenError, UsageError } from '../../platform/errors/index.js';
 import { findJsonFile, isJsonObject } from '../../platform/json-file/index.js';
-import { buildsFolder, pensFolder } from '../../platform/paths/index.js';
+import { pensFolder, startLogsFolder } from '../../platform/paths/index.js';
 import type { CreatePenRecordParams, ListPenRecordsResult, PenPaths, PenRecord, UnreadableRecord } from './types.js';
 
 export const PEN_RECORD_VERSION = 1;
@@ -32,8 +32,7 @@ export function penPaths(name: string): PenPaths {
         recordFile: join(penFolder, 'pen.json'),
         claudeFolder: join(penFolder, 'claude'),
         cloneParentFolder: join(penFolder, 'clone'),
-        buildLogFile: join(buildsFolder(), `${name}.log`),
-        generatedConfigFolder: join(buildsFolder(), name),
+        startLogFile: join(startLogsFolder(), `${name}.log`),
     };
 }
 

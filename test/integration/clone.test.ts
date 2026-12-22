@@ -28,7 +28,7 @@ describe('cloning the playground repo', () => {
         expect(runGit('config', 'remote.origin.partialclonefilter')).toBe('blob:none');
         expect(runGit('config', 'remote.origin.url')).toBe(`https://github.com/${PLAYGROUND}.git`);
         expect(runGit('branch', '-r')).toContain('origin/main');
-        expect(statSync(join(folder, '.devcontainer', 'devcontainer.json')).isFile()).toBe(true);
+        expect(statSync(join(folder, 'package.json')).isFile()).toBe(true);
 
         for (const file of filesIn(join(folder, '.git'))) {
             expect(readFileSync(file).includes(token), `${file} holds the token`).toBe(false);

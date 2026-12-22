@@ -3,11 +3,10 @@ import { cpSync, mkdtempSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
-import * as devcontainer from '../../src/integrations/devcontainer/index.js';
 import { PEN_USER } from '../../src/modules/base-image/index.js';
-import { findMainContainer } from '../../src/modules/pen-docker-objects/index.js';
+import { findPenContainer } from '../../src/modules/pen-containers/index.js';
 import { configFile } from '../../src/platform/paths/index.js';
-import { PLAYGROUND, PLAYGROUND_WORKSPACE, deleteLabelled, useRealSecrets, useStubTools } from './helpers.js';
+import { PLAYGROUND, PLAYGROUND_WORKSPACE, deleteContainers, useRealSecrets, useStubTools } from './helpers.js';
 import { openTerminal, type Terminal } from './terminal.js';
 
 const examples = join(import.meta.dirname, '..', '..', 'examples');
@@ -20,21 +19,7 @@ beforeAll(async () => {
 });
 afterAll(() => {
     terminal?.close();
-    deleteLabelled(name);
-});
-
-describe('the example devcontainer configs', () => {
-    it.each([
-        ['image', 'image'],
-        ['compose', 'dockerComposeFile'],
-    ])('%s is a config the devcontainer CLI reads', async (example, key) => {
-        const { configuration } = await devcontainer.readRepoConfiguration({
-            workspaceFolder: join(examples, example),
-            composeProjectName: 'pen-test-examples',
-        });
-        expect(configuration[key]).toBeDefined();
-        expect(configuration.remoteUser).toBe('node');
-    });
+    deleteContainers(name);
 });
 
 describe('the example dotfiles', () => {
@@ -49,7 +34,7 @@ describe('the example dotfiles', () => {
         });
         expect(await terminal.waitFor('stub claude is open')).toContain('installing your dotfiles...');
 
-        const container = (await findMainContainer(name))?.id ?? '';
+        const container = (await findPenContainer(name))?.id ?? '';
         const runInPen = (script: string): string =>
             execFileSync(
                 'docker',

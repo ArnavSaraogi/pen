@@ -7,7 +7,7 @@ import { writeLogEntry } from '../../platform/log/index.js';
 import { isClaudeRunning } from '../claude-in-pen/index.js';
 import { readConfig } from '../config/index.js';
 import { PenDataPart, deletePenData } from '../delete-pen-data/index.js';
-import { findMainContainer, isContainerRunning } from '../pen-docker-objects/index.js';
+import { findPenContainer, isContainerRunning } from '../pen-containers/index.js';
 import { cloneFolder, hasClone, penPaths, readPenRecord, writePenRecord } from '../pen-records/index.js';
 import { updateToolsOnceADay } from '../tools-volume/index.js';
 import { checkPenRunningLimit } from '../check-pen-running-limit/index.js';
@@ -37,7 +37,7 @@ export async function resumePen({ name, onProgress }: ResumePenParams): Promise<
     readClaudeToken(secrets);
     const config = readConfig();
 
-    const container = await findMainContainer(name);
+    const container = await findPenContainer(name);
     const isRunning = container !== undefined && isContainerRunning(container);
     if (isRunning && (await isClaudeRunning(container.id))) {
         throw new PenError({
@@ -52,7 +52,7 @@ export async function resumePen({ name, onProgress }: ResumePenParams): Promise<
         if (goneBranch !== undefined) {
             onProgress({ step: ResumePenStep.BranchGone, branch: goneBranch, startBranch: record.startBranch });
         }
-        await deletePenData({ name, parts: [PenDataPart.DockerObjects, PenDataPart.Clone] });
+        await deletePenData({ name, parts: [PenDataPart.Container, PenDataPart.Clone] });
         mkdirSync(penPaths(name).cloneParentFolder, { recursive: true });
         onProgress({ step: ResumePenStep.Cloning, repo: record.repo, branch });
         await git.cloneRepository({ token, repo: record.repo, branch, folder: cloneFolder(record) });

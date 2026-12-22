@@ -1,9 +1,8 @@
 export enum PenDataPart {
-    DockerObjects = 'docker-objects',
-    GeneratedConfig = 'generated-config',
+    Container = 'container',
     Clone = 'clone',
     PenFolder = 'pen-folder',
-    BuildLog = 'build-log',
+    StartLog = 'start-log',
 }
 
 export interface DeletePenDataParams {

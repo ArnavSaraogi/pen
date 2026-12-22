@@ -1,7 +1,6 @@
 export enum Program {
     Docker = 'docker',
     Git = 'git',
-    Devcontainer = 'devcontainer',
 }
 
 export interface RunProgramParams {

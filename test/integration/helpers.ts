@@ -4,7 +4,7 @@ import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import * as docker from '../../src/integrations/docker/index.js';
 import { isClaudeRunning } from '../../src/modules/claude-in-pen/index.js';
-import { PenLabel, findMainContainer } from '../../src/modules/pen-docker-objects/index.js';
+import { PenLabel, findPenContainer } from '../../src/modules/pen-containers/index.js';
 import { HELPER_SCRIPT, TOOLS_UPDATE_JOB, TOOLS_FOLDER, TOOLS_LABEL } from '../../src/modules/tools-volume/index.js';
 import { readSecrets, type Secrets } from '../../src/modules/secrets/index.js';
 import { markDailyJobDone } from '../../src/platform/daily-jobs/index.js';
@@ -117,34 +117,14 @@ function runDocker(...args: string[]): string {
     return execFileSync('docker', args, { encoding: 'utf8' }).trim();
 }
 
-function splitLines(text: string): string[] {
-    return text.split('\n').filter((line) => line !== '');
+export function listContainerIds(name: string): string[] {
+    const ids = runDocker('ps', '-aq', '--no-trunc', '--filter', `label=${PenLabel.Name}=${name}`);
+    return ids.split('\n').filter((id) => id !== '');
 }
 
-export interface LabelledObjects {
-    readonly containers: string[];
-    readonly images: string[];
-    readonly volumes: string[];
-    readonly networks: string[];
-}
-
-export function listLabelled(name: string): LabelledObjects {
-    const filter = `label=${PenLabel.Name}=${name}`;
-    return {
-        containers: splitLines(runDocker('ps', '-aq', '--no-trunc', '--filter', filter)),
-        images: splitLines(runDocker('images', '-q', '--filter', filter)),
-        volumes: splitLines(runDocker('volume', 'ls', '-q', '--filter', filter)),
-        networks: splitLines(runDocker('network', 'ls', '-q', '--filter', filter)),
-    };
-}
-
-export function deleteLabelled(name: string): void {
-    const objects = listLabelled(name);
-    if (objects.containers.length > 0) runDocker('rm', '-f', '-v', ...objects.containers);
-    if (objects.volumes.length > 0) runDocker('volume', 'rm', '-f', ...objects.volumes);
-    if (objects.networks.length > 0) runDocker('network', 'rm', ...objects.networks);
-    if (objects.images.length > 0)
-        execFileSync('docker', ['rmi', '-f', ...new Set(objects.images)], { stdio: 'ignore' });
+export function deleteContainers(name: string): void {
+    const ids = listContainerIds(name);
+    if (ids.length > 0) runDocker('rm', '-f', '-v', ...ids);
 }
 
 export function inspectContainer(id: string): {
@@ -160,7 +140,7 @@ export function inspectContainer(id: string): {
 export async function waitUntilClaudeStops(name: string): Promise<void> {
     const deadline = Date.now() + 30_000;
     for (;;) {
-        const container = await findMainContainer(name);
+        const container = await findPenContainer(name);
         if (container === undefined || !(await isClaudeRunning(container.id))) return;
         if (Date.now() > deadline) throw new Error(`Claude didn't stop in ${name} within 30s`);
         await new Promise((resolve) => setTimeout(resolve, 250));

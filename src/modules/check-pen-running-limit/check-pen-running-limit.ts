@@ -1,5 +1,5 @@
 import { PenError } from '../../platform/errors/index.js';
-import { listRunningPenNames } from '../pen-docker-objects/index.js';
+import { listRunningPenNames } from '../pen-containers/index.js';
 import type { CheckPenRunningLimitParams } from './types.js';
 
 export async function checkPenRunningLimit({ config, name }: CheckPenRunningLimitParams): Promise<void> {

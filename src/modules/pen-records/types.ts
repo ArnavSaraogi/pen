@@ -15,8 +15,7 @@ export interface PenPaths {
     readonly recordFile: string;
     readonly claudeFolder: string;
     readonly cloneParentFolder: string;
-    readonly buildLogFile: string;
-    readonly generatedConfigFolder: string;
+    readonly startLogFile: string;
 }
 
 export interface CreatePenRecordParams {

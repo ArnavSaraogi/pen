@@ -1,6 +1,6 @@
 import { PenError } from '../../platform/errors/index.js';
 import { readConfig } from '../config/index.js';
-import { findMainContainer, isContainerRunning } from '../pen-docker-objects/index.js';
+import { findPenContainer, isContainerRunning } from '../pen-containers/index.js';
 import { hasClone, markPenUsed, readPenRecord } from '../pen-records/index.js';
 import { installMissingTools } from '../tools-volume/index.js';
 import { runInPen } from '../run-in-pen/index.js';
@@ -25,7 +25,7 @@ export async function openPenShell({ name, onProgress }: OpenPenShellParams): Pr
     }
     const config = readConfig();
     const secrets = readSecrets();
-    const container = await findMainContainer(name);
+    const container = await findPenContainer(name);
     if (container === undefined || !isContainerRunning(container)) {
         await installMissingTools({ githubToken: findGitHubToken(secrets), onProgress });
     }

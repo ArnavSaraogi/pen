@@ -34,14 +34,4 @@ describe('GitHub lookups on the playground repo', () => {
         expect(await github.hasBranch({ token, repo: PLAYGROUND, branch: 'simple' })).toBe(true);
         expect(await github.hasBranch({ token, repo: PLAYGROUND, branch: 'no-such-branch' })).toBe(false);
     });
-
-    it('finds the devcontainer config on each branch', async () => {
-        const path = '.devcontainer/devcontainer.json';
-        expect(await github.hasFile({ token, repo: PLAYGROUND, branch: 'main', path })).toBe(true);
-        expect(await github.hasFile({ token, repo: PLAYGROUND, branch: 'simple', path })).toBe(true);
-        expect(await github.hasFile({ token, repo: PLAYGROUND, branch: 'main', path: '.devcontainer.json' })).toBe(
-            false,
-        );
-        expect(await github.hasFile({ token, repo: PLAYGROUND, branch: 'no-such-branch', path })).toBe(false);
-    });
 });

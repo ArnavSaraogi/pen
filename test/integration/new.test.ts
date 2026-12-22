@@ -4,18 +4,14 @@ import { join } from 'node:path';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { BASE_IMAGE, PEN_USER } from '../../src/modules/base-image/index.js';
 import { isClaudeRunning } from '../../src/modules/claude-in-pen/index.js';
-import {
-    findMainContainer,
-    isContainerRunning,
-    listRunningPenNames,
-} from '../../src/modules/pen-docker-objects/index.js';
+import { findPenContainer, isContainerRunning, listRunningPenNames } from '../../src/modules/pen-containers/index.js';
 import { findPenRecord, penPaths } from '../../src/modules/pen-records/index.js';
 import { configFile, logFile } from '../../src/platform/paths/index.js';
 import {
     PLAYGROUND,
     PLAYGROUND_WORKSPACE,
-    deleteLabelled,
-    listLabelled,
+    deleteContainers,
+    listContainerIds,
     makeDotfiles,
     useRealSecrets,
     useStubTools,
@@ -32,7 +28,7 @@ beforeAll(async () => {
 });
 afterAll(() => {
     for (const terminal of terminals) terminal.close();
-    for (const name of made) deleteLabelled(name);
+    for (const name of made) deleteContainers(name);
 });
 
 function runPen(...args: string[]): SpawnSyncReturns<string> {
@@ -63,7 +59,7 @@ function readStubCalls(name: string): StubCall[] {
 }
 
 async function isClaudeRunningIn(name: string): Promise<boolean> {
-    const container = await findMainContainer(name);
+    const container = await findPenContainer(name);
     return container !== undefined && (await isClaudeRunning(container.id));
 }
 
@@ -79,7 +75,7 @@ describe('pen new', () => {
     const name = `test-new-${suffix}`;
     let terminal: Terminal;
 
-    it('clones, builds and opens Claude in the terminal, without prompts', async () => {
+    it('clones, starts a container and opens Claude in the terminal, without prompts', async () => {
         terminal = openPenTerminal({ name, args: ['new', PLAYGROUND, name, '--from', 'simple'] });
         const screen = await terminal.waitFor('stub claude is open');
         expect(screen).toContain(`cloning ${PLAYGROUND} (simple)`);
@@ -115,7 +111,7 @@ describe('pen new', () => {
     it('stops Claude when its terminal closes, even when Claude ignores the hangup', async () => {
         terminal.close();
         await waitUntil(async () => !(await isClaudeRunningIn(name)));
-        const container = await findMainContainer(name);
+        const container = await findPenContainer(name);
         expect(container !== undefined && isContainerRunning(container)).toBe(true);
     }, 60_000);
 
@@ -153,7 +149,7 @@ describe('pen new', () => {
 });
 
 describe('pen new when a step fails', () => {
-    it('shows the error and the build log, and deletes what it made', () => {
+    it('shows the error and the start log, and deletes what it made', () => {
         const name = `test-fail-${suffix}`;
         made.push(name);
         const dotfiles = makeDotfiles('echo "dotfiles going wrong"\nexit 3');
@@ -162,10 +158,10 @@ describe('pen new when a step fails', () => {
             const result = runPen('new', PLAYGROUND, name, '--from', 'simple');
             expect(result.status).toBe(1);
             expect(result.stderr).toContain('starting the container failed');
-            expect(result.stderr).toContain(penPaths(name).buildLogFile);
-            expect(readFileSync(penPaths(name).buildLogFile, 'utf8')).toContain('dotfiles going wrong');
+            expect(result.stderr).toContain(penPaths(name).startLogFile);
+            expect(readFileSync(penPaths(name).startLogFile, 'utf8')).toContain('dotfiles going wrong');
             expect(existsSync(penPaths(name).penFolder)).toBe(false);
-            expect(listLabelled(name)).toEqual({ containers: [], images: [], volumes: [], networks: [] });
+            expect(listContainerIds(name)).toEqual([]);
         } finally {
             writeFileSync(configFile(), '{}');
         }

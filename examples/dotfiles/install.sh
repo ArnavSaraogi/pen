@@ -1,6 +1,6 @@
 #!/bin/sh
-# An example dotfiles install script for pen. Codespaces and the devcontainer
-# CLI run dotfiles the same way.
+# An example dotfiles install script for pen. Codespaces runs
+# dotfiles the same way.
 #
 # pen mounts your dotfiles folder at ~/dotfiles and runs this script there
 # once, when a pen's container is created. It has to work inside a container:

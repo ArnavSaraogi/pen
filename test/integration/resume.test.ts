@@ -5,14 +5,14 @@ import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import * as docker from '../../src/integrations/docker/index.js';
 import * as git from '../../src/integrations/git/index.js';
 import { BASE_IMAGE } from '../../src/modules/base-image/index.js';
-import { findMainContainer, listRunningPenNames } from '../../src/modules/pen-docker-objects/index.js';
+import { findPenContainer, listRunningPenNames } from '../../src/modules/pen-containers/index.js';
 import { cloneFolder, findPenRecord, penPaths } from '../../src/modules/pen-records/index.js';
 import { readGitHubToken, readSecrets } from '../../src/modules/secrets/index.js';
 import { configFile } from '../../src/platform/paths/index.js';
 import {
     PLAYGROUND,
     PLAYGROUND_WORKSPACE,
-    deleteLabelled,
+    deleteContainers,
     makeDotfiles,
     useRealSecrets,
     useStubTools,
@@ -32,7 +32,7 @@ beforeAll(async () => {
 });
 afterAll(() => {
     for (const terminal of terminals) terminal.close();
-    for (const pen of made) deleteLabelled(pen);
+    for (const pen of made) deleteContainers(pen);
 });
 
 function runPen(...args: string[]): SpawnSyncReturns<string> {
@@ -142,7 +142,7 @@ describe('pen resume', () => {
 
     it('deletes the old container and rebuilds when the clone was deleted by hand', async () => {
         await quit(terminal);
-        const old = await findMainContainer(name);
+        const old = await findPenContainer(name);
         expect(old?.state).toBe(docker.ContainerState.Running);
         rmSync(penPaths(name).cloneParentFolder, { recursive: true });
 
@@ -150,7 +150,7 @@ describe('pen resume', () => {
         const screen = await terminal.waitFor('stub claude is open');
         expect(screen).toContain(`cloning ${PLAYGROUND} (simple)`);
         expect(screen).toContain('starting the container...');
-        const container = await findMainContainer(name);
+        const container = await findPenContainer(name);
         expect(container?.id).not.toBe(old?.id);
         writeFileSync(join(cloneFolder({ name, repo: PLAYGROUND }), `marker-${suffix}`), '');
         const listing = execFileSync('docker', ['exec', container?.id ?? '', 'ls', PLAYGROUND_WORKSPACE], {
@@ -190,7 +190,7 @@ describe('pen resume', () => {
             const result = runPen('resume', name);
             expect(result.status).toBe(1);
             expect(result.stderr).toMatch(/running, the most maxRunning in config.json allows\./);
-            expect((await findMainContainer(name))?.state).toBe(docker.ContainerState.Exited);
+            expect((await findPenContainer(name))?.state).toBe(docker.ContainerState.Exited);
         } finally {
             writeFileSync(configFile(), '{}');
         }

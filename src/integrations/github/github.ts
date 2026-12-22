@@ -2,7 +2,6 @@ import { PenError } from '../../platform/errors/index.js';
 import { HTTP_STATUS, httpGet } from '../../platform/http/index.js';
 import type {
     HasBranchParams,
-    HasFileParams,
     ReadLatestReleaseParams,
     ReadRepositoryParams,
     Repository,
@@ -91,17 +90,6 @@ export async function hasBranch({ token, repo, branch }: HasBranchParams): Promi
     if (isTokenRefused(response)) throw tokenRefusedError(response);
     if (response.status === HTTP_STATUS.NotFound) return false;
     if (!response.ok) throw unexpectedAnswerError({ response, what: `looking up branch ${branch} of ${repo}` });
-    return true;
-}
-
-export async function hasFile({ token, repo, branch, path }: HasFileParams): Promise<boolean> {
-    const response = await request({
-        token,
-        path: `/repos/${repo}/contents/${path}?ref=${encodeURIComponent(branch)}`,
-    });
-    if (isTokenRefused(response)) throw tokenRefusedError(response);
-    if (response.status === HTTP_STATUS.NotFound) return false;
-    if (!response.ok) throw unexpectedAnswerError({ response, what: `looking for ${path} in ${repo}` });
     return true;
 }
 

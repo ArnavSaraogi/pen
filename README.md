@@ -7,7 +7,7 @@ You have a few separate tasks in a repo: a bug, a feature, some tests. With `pen
 ```
 $ pen new myapp fix-login
 cloning ArnavSaraogi/myapp (main)
-building the container...
+starting the container...
 starting Claude...
 ```
 
@@ -24,8 +24,9 @@ add-tests   ArnavSaraogi/myapp   active   4 files changed   now
 
 ### What you need
 
-- Linux (x86_64 or arm64), Docker Engine with the buildx and compose plugins (usable without sudo), git 2.36 or newer, and Node 22.12 or newer.
-- Repos on GitHub with a devcontainer config, like [the examples](#examples): a Debian- or Ubuntu-based image with git, and a `remoteUser` that isn't root.
+- Linux on x86_64, as the user with ID 1000 (`id -u` shows yours).
+- Docker Engine (usable without sudo), git 2.36 or newer, and Node 22.12 or newer.
+- About 15 GB of disk for the base image, which all pens share. The first pen downloads it.
 - A Claude token: run `claude setup-token` wherever you have Claude Code. An `ANTHROPIC_API_KEY` works too.
 - A GitHub [fine-grained token](https://github.com/settings/personal-access-tokens) for your repos, with read and write on Contents and Pull requests.
 
@@ -43,22 +44,24 @@ pen doctor    # checks everything pen needs
 
 | Command | What it does |
 |---|---|
-| `pen new <repo> <name> [--from <branch>]` | Clones the repo, builds its container and opens Claude. `<repo>` is `owner/repo`, or `repo` for one in the GitHub token's account. |
+| `pen new <repo> <name> [--from <branch>]` | Clones the repo, starts a container for it and opens Claude. `<repo>` is `owner/repo`, or `repo` for one in the GitHub token's account. |
 | `pen resume <name> [--pick]` | Opens Claude again on the latest chat (`--pick` to choose another), rebuilding whatever is missing. |
 | `pen shell <name>` | Opens a shell in the pen's container. |
 | `pen ls [--all]` | Lists pens with their state and unsaved work. |
 | `pen stop <name> \| --all [--force]` | Stops containers to free memory. |
-| `pen rm <name> [--force] [--purge]` | Deletes the pen's containers, image and clone, and keeps its chats. It refuses while there's work that isn't on GitHub, unless you add `--force`. `--purge` deletes everything. |
+| `pen rm <name> [--force] [--purge]` | Deletes the pen's container and clone, and keeps its chats. It refuses while there's work that isn't on GitHub, unless you add `--force`. `--purge` deletes everything. |
 | `pen prune` | Purges removed pens not used for 30 days. |
 | `pen setup`, `pen doctor`, `pen update` | Tokens and dotfiles, checks, and updating Claude Code and `gh`. |
 
 Closing the terminal Claude is open in stops Claude. To keep sessions alive when you disconnect, run `pen` in tmux.
 
+### What's in a pen
+
+Every pen runs from Microsoft's [universal image](https://github.com/devcontainers/images/tree/main/src/universal), which has Node, Python, Go, Java, Ruby, PHP, .NET and more. Claude can install anything else with `sudo`, and it stays until you remove the pen. Docker doesn't work inside a pen.
+
 ## Examples
 
-- [`examples/image`](examples/image/.devcontainer/devcontainer.json): a devcontainer config for one container from an image.
-- [`examples/compose`](examples/compose/.devcontainer): the app plus a Postgres database, with Compose. Each pen gets its own database.
-- [`examples/dotfiles`](examples/dotfiles): a dotfiles folder with an install script that works in containers. It links your `~/.gitconfig` and Claude's `CLAUDE.md`, `skills/` and `agents/`.
+[`examples/dotfiles`](examples/dotfiles): a dotfiles folder with an install script that works in containers. It links your `~/.gitconfig` and Claude's `CLAUDE.md`, `skills/` and `agents/`.
 
 `pen` mounts your dotfiles at `~/dotfiles` in each pen and runs the install script once in each new container. Point `pen` at them with `pen setup`, or in `~/.config/pen/config.json`:
 
