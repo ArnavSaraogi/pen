@@ -1,6 +1,6 @@
 import { existsSync, rmSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import * as docker from '../../src/integrations/docker/index.js';
 import { findPenContainer } from '../../src/modules/pen-containers/index.js';
 import { cloneFolder, findPenRecord, penPaths } from '../../src/modules/pen-records/index.js';
@@ -122,7 +122,7 @@ describe('pen resume', () => {
             config: { dotfiles: { path: makeDotfiles(waitTheFirstTime) } },
             run: async () => {
                 const interrupted = pens.openPen('new', PLAYGROUND, other, '--from', 'simple');
-                await interrupted.waitFor('installing your dotfiles...');
+                await vi.waitUntil(() => existsSync(join(penPaths(other).claudeFolder, 'waited')), 30_000);
                 interrupted.pressKeys('C-c');
                 await interrupted.waitFor('PEN_EXIT=130');
                 expect(findPenRecord(other)?.isSetUp).toBe(false);

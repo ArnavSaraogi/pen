@@ -141,14 +141,16 @@ describe('pen new interrupted', () => {
 describe('pen new while another command wants the pen', () => {
     it('keeps the container it is setting up', async () => {
         const name = pens.nameFor('busy');
+        const waitUpTo10Seconds = 'timeout 10 sh -c "until [ -e ~/.claude/continue ]; do sleep 0.1; done" || true';
         await runWithConfig({
-            config: { dotfiles: { path: makeDotfiles('sleep 6') } },
+            config: { dotfiles: { path: makeDotfiles(waitUpTo10Seconds) } },
             run: async () => {
                 const terminal = pens.openPen('new', PLAYGROUND, name, '--from', 'simple');
                 await terminal.waitFor('installing your dotfiles...');
                 const shell = runPen('shell', name);
                 expect(shell.status).toBe(1);
                 expect(shell.stderr).toContain('another pen command');
+                writeFileSync(join(penPaths(name).claudeFolder, 'continue'), '');
                 await terminal.waitFor('stub claude is open');
                 expect(listContainerIds(name)).toHaveLength(1);
             },

@@ -47,5 +47,5 @@ export async function isClaudeRunningInPen(name: string): Promise<boolean> {
 }
 
 export async function waitUntilClaudeStops(name: string): Promise<void> {
-    await vi.waitUntil(async () => !(await isClaudeRunningInPen(name)), { timeout: 30_000, interval: 250 });
+    await vi.waitUntil(async () => !(await isClaudeRunningInPen(name)), { timeout: 30_000, interval: 100 });
 }

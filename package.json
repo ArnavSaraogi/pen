@@ -22,7 +22,7 @@
         "format": "prettier --write .",
         "format:check": "prettier --check .",
         "test": "vitest run src",
-        "test:integration": "vitest run test/integration --no-file-parallelism",
+        "test:integration": "vitest run test/integration --maxWorkers=4",
         "pretest:integration": "npm run build"
     },
     "devDependencies": {
