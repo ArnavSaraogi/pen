@@ -5,7 +5,7 @@ import * as docker from '../../integrations/docker/index.js';
 import { PenError } from '../../platform/errors/index.js';
 import { writeLogEntry } from '../../platform/log/index.js';
 import { RunError } from '../../platform/run-program/index.js';
-import { BASE_IMAGE, PEN_USER } from '../base-image/index.js';
+import { BASE_IMAGE, PEN_USER, downloadBaseImageIfMissing } from '../base-image/index.js';
 import { checkDotfiles, findDotfiles, installDotfiles } from '../dotfiles/index.js';
 import {
     deletePenContainer,
@@ -14,19 +14,18 @@ import {
     penContainerLabels,
 } from '../pen-containers/index.js';
 import { cloneFolder, penPaths, updatePenRecord, workspaceFolder, type PenRecord } from '../pen-records/index.js';
-import { TOOLS_FOLDER, toolsVolumeName } from '../tools-volume/index.js';
+import { claudeMount } from '../install-claude/index.js';
 import { determinePenEnvironment } from '../run-in-pen/index.js';
 import { StartPenContainerStep, type StartPenContainerParams, type StartedContainer } from './types.js';
 
 function listPenMounts(record: PenRecord): readonly docker.Mount[] {
     return [
-        { kind: docker.MountKind.Bind, source: cloneFolder(record), target: workspaceFolder(record) },
+        { source: cloneFolder(record), target: workspaceFolder(record) },
         {
-            kind: docker.MountKind.Bind,
             source: penPaths(record.name).claudeFolder,
             target: `${PEN_USER.home}/${claude.FOLDER_IN_HOME}`,
         },
-        { kind: docker.MountKind.Volume, source: toolsVolumeName(), target: TOOLS_FOLDER },
+        claudeMount(),
     ];
 }
 
@@ -74,9 +73,8 @@ export async function startPenContainer({
     if (!isSetUp && dotfiles !== undefined) checkDotfiles(dotfiles);
     const { startLogFile: logFile } = penPaths(name);
     mkdirSync(dirname(logFile), { recursive: true });
-    if (!isSetUp && !(await docker.hasImage(BASE_IMAGE))) {
-        onProgress({ step: StartPenContainerStep.DownloadingImage });
-        await docker.pullImage(BASE_IMAGE);
+    if (!isSetUp) {
+        await downloadBaseImageIfMissing({ onProgress });
         signal?.throwIfAborted();
     }
     try {

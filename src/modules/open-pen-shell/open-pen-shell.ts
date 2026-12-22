@@ -3,9 +3,9 @@ import { readConfig } from '../config/index.js';
 import { runWithPenLock } from '../pen-lock/index.js';
 import { markPenUsed, readPenRecord } from '../pen-records/index.js';
 import { PenState, readPenStatus } from '../pen-status/index.js';
-import { installMissingTools } from '../tools-volume/index.js';
+import { updateClaudeOnceADay } from '../install-claude/index.js';
 import { runInPen } from '../run-in-pen/index.js';
-import { findGitHubToken, readSecrets } from '../secrets/index.js';
+import { readSecrets } from '../secrets/index.js';
 import { startPenContainer } from '../start-pen-container/index.js';
 import type { OpenPenShellParams } from './types.js';
 
@@ -29,9 +29,7 @@ export async function openPenShell({ name, onProgress }: OpenPenShellParams): Pr
                 });
             }
             const secrets = readSecrets();
-            if (state === PenState.Stopped) {
-                await installMissingTools({ githubToken: findGitHubToken(secrets), onProgress });
-            }
+            if (state === PenState.Stopped) await updateClaudeOnceADay({ onProgress });
             return startPenContainer({ record, config: readConfig(), secrets, onProgress });
         },
     });

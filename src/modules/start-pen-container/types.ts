@@ -1,17 +1,15 @@
+import type { BaseImageProgress } from '../base-image/index.js';
 import type { Config } from '../config/index.js';
 import type { PenRecord } from '../pen-records/index.js';
 import type { PenTarget } from '../run-in-pen/index.js';
 import type { Secrets } from '../secrets/index.js';
 
 export enum StartPenContainerStep {
-    DownloadingImage = 'downloading-image',
     Starting = 'starting-container',
     InstallingDotfiles = 'installing-dotfiles',
 }
 
-export interface StartPenContainerProgress {
-    readonly step: StartPenContainerStep;
-}
+export type StartPenContainerProgress = BaseImageProgress | { readonly step: StartPenContainerStep };
 
 export interface StartPenContainerParams {
     readonly record: PenRecord;

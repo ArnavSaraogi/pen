@@ -2,21 +2,25 @@ import * as claude from '../../integrations/claude/index.js';
 import * as docker from '../../integrations/docker/index.js';
 import { ExitCode, PenError } from '../../platform/errors/index.js';
 import { markPenUsed, penPaths } from '../pen-records/index.js';
-import { HELPER_ALREADY_RUNNING, HELPER_PATH, TOOLS_BIN_FOLDER } from '../tools-volume/index.js';
 import { runInPen } from '../run-in-pen/index.js';
+import { HELPER_ALREADY_RUNNING, helperCommand } from './helper-script.js';
 import { OpenClaudeStep, type OpenClaudeParams } from './types.js';
 
 export async function isClaudeRunning(containerId: string): Promise<boolean> {
     const output = await docker.runInContainer({
         containerId,
-        command: [HELPER_PATH, 'status'],
+        command: helperCommand(['status']),
         isFailureAllowed: true,
     });
     return output.exitCode === 0;
 }
 
 export async function stopClaude(containerId: string): Promise<void> {
-    const output = await docker.runInContainer({ containerId, command: [HELPER_PATH, 'stop'], isFailureAllowed: true });
+    const output = await docker.runInContainer({
+        containerId,
+        command: helperCommand(['stop']),
+        isFailureAllowed: true,
+    });
     if (output.exitCode !== 0) {
         throw new PenError({
             message: `couldn't stop ${claude.NAME} in the container: ${output.stderr.trim() || `exit code ${output.exitCode}`}`,
@@ -47,7 +51,7 @@ export async function openClaude({ started, chatMode, signal, onProgress }: Open
     try {
         const { exitCode } = await runInPen({
             target: started,
-            command: [HELPER_PATH, 'run', `${TOOLS_BIN_FOLDER}/${claude.PROGRAM}`, ...claude.formatArguments(mode)],
+            command: helperCommand(['run', claude.PROGRAM, ...claude.formatArguments(mode)]),
             isInteractive: true,
             isFailureAllowed: true,
         });

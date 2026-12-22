@@ -8,7 +8,6 @@ export interface RunProgramParams {
     readonly args: readonly string[];
     readonly cwd?: string;
     readonly env?: Readonly<Record<string, string | undefined>>;
-    readonly input?: string;
     readonly isFailureAllowed?: boolean;
     readonly isInteractive?: boolean;
     readonly logFile?: string;

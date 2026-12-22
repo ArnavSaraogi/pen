@@ -13,27 +13,23 @@ export type Status =
 
 export type Labels = Readonly<Record<string, string>>;
 
-export enum MountKind {
-    Volume = 'volume',
-    Bind = 'bind',
-}
-
 export interface Mount {
-    readonly kind: MountKind;
     readonly source: string;
     readonly target: string;
+    readonly isReadOnly?: boolean;
 }
 
-export interface CreateVolumeParams {
+export interface NameImageParams {
+    readonly image: string;
     readonly name: string;
-    readonly labels: Labels;
 }
 
 export interface RunHelperContainerParams {
+    readonly image: string;
+    readonly user: string;
     readonly labels: Labels;
     readonly mounts: readonly Mount[];
     readonly script: string;
-    readonly input?: string;
 }
 
 export enum ContainerState {

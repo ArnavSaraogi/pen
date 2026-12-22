@@ -10,8 +10,6 @@ import {
 } from '../../src/modules/claude-in-pen/index.js';
 import { PEN_USER } from '../../src/modules/base-image/index.js';
 import { cloneFolder } from '../../src/modules/pen-records/index.js';
-import { HELPER_PATH } from '../../src/modules/tools-volume/index.js';
-import { runInPen } from '../../src/modules/run-in-pen/index.js';
 import { readSecrets } from '../../src/modules/secrets/index.js';
 import { startPenContainer, type StartedContainer } from '../../src/modules/start-pen-container/index.js';
 import { PLAYGROUND, PLAYGROUND_WORKSPACE, clonePlayground, readStubCalls, useTestPens } from './helpers/index.js';
@@ -69,11 +67,8 @@ describe('opening Claude (the stub) in a pen', () => {
     }, 120_000);
 
     it('refuses to open a second Claude, and the helper can tell it runs and stop it', async () => {
-        const background = runInPen({
-            target: started,
-            command: ['sh', '-c', `nohup ${HELPER_PATH} run sleep 60 >/dev/null 2>&1 &`],
-        });
-        await background;
+        const terminal = pens.openPen('resume', name);
+        await terminal.waitFor('stub claude is open');
         expect(await isClaudeRunning(started.containerId)).toBe(true);
         await expect(open(ChatMode.New)).rejects.toThrow(`Claude is already open for ${name} in another terminal.`);
         await stopClaude(started.containerId);

@@ -8,7 +8,7 @@ import { PenDataPart, deletePenData } from '../delete-pen-data/index.js';
 import { checkDotfiles, findDotfiles } from '../dotfiles/index.js';
 import { checkPenName, cloneFolder, createPenRecord, isPenNameTaken, penPaths } from '../pen-records/index.js';
 import { runWithPenLock } from '../pen-lock/index.js';
-import { updateToolsOnceADay } from '../tools-volume/index.js';
+import { updateClaudeOnceADay } from '../install-claude/index.js';
 import { checkPenRunningLimit } from '../check-pen-running-limit/index.js';
 import { readClaudeToken, readGitHubToken, readSecrets } from '../secrets/index.js';
 import { startPenContainer } from '../start-pen-container/index.js';
@@ -58,7 +58,7 @@ async function createPenWithLock({
         onProgress({ step: CreatePenStep.Cloning, repo: repository.fullName, branch });
         await git.cloneRepository({ token, repo: repository.fullName, branch, folder: cloneFolder(record) });
         stopIfInterrupted();
-        await updateToolsOnceADay({ githubToken: token, onProgress });
+        await updateClaudeOnceADay({ onProgress });
         stopIfInterrupted();
         const started = await startPenContainer({ record, config, secrets, signal, onProgress });
         stopIfInterrupted();

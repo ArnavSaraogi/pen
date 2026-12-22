@@ -4,14 +4,11 @@ import { describe, expect, it } from 'vitest';
 import * as git from '../../src/integrations/git/index.js';
 import { BASE_IMAGE, PEN_USER } from '../../src/modules/base-image/index.js';
 import type { Config } from '../../src/modules/config/index.js';
+import { installFolder } from '../../src/modules/install-claude/index.js';
 import { cloneFolder, findPenRecord, penPaths, type PenRecord } from '../../src/modules/pen-records/index.js';
 import { runInPen } from '../../src/modules/run-in-pen/index.js';
 import { readSecrets } from '../../src/modules/secrets/index.js';
-import {
-    StartPenContainerStep,
-    startPenContainer,
-    type StartedContainer,
-} from '../../src/modules/start-pen-container/index.js';
+import { startPenContainer, type StartedContainer } from '../../src/modules/start-pen-container/index.js';
 import {
     PLAYGROUND_WORKSPACE,
     clonePlayground,
@@ -25,8 +22,7 @@ import {
 const pens = useTestPens();
 
 function start({ record, config }: { record: PenRecord; config: Config }): Promise<StartedContainer> {
-    const steps: StartPenContainerStep[] = [];
-    return startPenContainer({ record, config, secrets: readSecrets(), onProgress: ({ step }) => steps.push(step) });
+    return startPenContainer({ record, config, secrets: readSecrets(), onProgress: () => undefined });
 }
 
 async function runScript({ started, script }: { started: StartedContainer; script: string }): Promise<string> {
@@ -60,7 +56,7 @@ describe('a pen with dotfiles', () => {
         expect(inspection.HostConfig.Privileged).toBe(false);
     });
 
-    it('mounts the clone, the Claude folder and the tools', () => {
+    it('mounts the clone, the Claude folder and Claude Code', () => {
         const mounts = Object.fromEntries(
             inspectContainer(started.containerId).Mounts.map((mount) => [
                 mount.Destination,
@@ -68,7 +64,7 @@ describe('a pen with dotfiles', () => {
             ]),
         );
         expect(mounts[`${PEN_USER.home}/.claude`]).toBe(penPaths(name).claudeFolder);
-        expect(mounts['/opt/pen']).toBe('pen-tools-stub');
+        expect(mounts['/opt/pen']).toBe(installFolder());
         expect(mounts[PLAYGROUND_WORKSPACE]).toBe(cloneFolder(record));
         expect(Object.values(mounts)).not.toContain(dotfiles);
     });
@@ -78,10 +74,10 @@ describe('a pen with dotfiles', () => {
         expect(readFileSync(join(dotfiles, 'install.sh'), 'utf8')).not.toContain('changed');
     });
 
-    it("runs commands as the pen's user, in the clone, with the tools on PATH and the repo's tests passing", async () => {
+    it("runs commands as the pen's user, in the clone, with gh and Claude on PATH and the repo's tests passing", async () => {
         expect(
             await runScript({ started, script: 'id -un && id -u && pwd && command -v gh && command -v claude' }),
-        ).toBe(`${PEN_USER.name}\n${PEN_USER.id}\n${PLAYGROUND_WORKSPACE}\n/opt/pen/bin/gh\n/opt/pen/bin/claude`);
+        ).toBe(`${PEN_USER.name}\n${PEN_USER.id}\n${PLAYGROUND_WORKSPACE}\n/usr/bin/gh\n/opt/pen/bin/claude`);
         await runScript({ started, script: 'npm install && npm test' });
     }, 120_000);
 

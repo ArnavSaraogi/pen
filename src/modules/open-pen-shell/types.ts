@@ -1,7 +1,7 @@
-import type { ToolsVolumeProgress } from '../tools-volume/index.js';
+import type { InstallClaudeProgress } from '../install-claude/index.js';
 import type { StartPenContainerProgress } from '../start-pen-container/index.js';
 
-export type OpenPenShellProgress = ToolsVolumeProgress | StartPenContainerProgress;
+export type OpenPenShellProgress = InstallClaudeProgress | StartPenContainerProgress;
 
 export interface OpenPenShellParams {
     readonly name: string;

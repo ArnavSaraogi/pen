@@ -3,7 +3,6 @@ export {
     TOKEN_VARIABLE,
     hasBranch,
     isTokenRefused,
-    readLatestRelease,
     readRepository,
     readTokenAccount,
     request,
@@ -12,7 +11,6 @@ export {
 } from './github.js';
 export type {
     HasBranchParams,
-    ReadLatestReleaseParams,
     ReadRepositoryParams,
     Repository,
     RequestParams,

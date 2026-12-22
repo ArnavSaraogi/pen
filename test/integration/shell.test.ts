@@ -28,7 +28,7 @@ describe('pen shell', () => {
         let screen = await shell.waitFor(/^GH-TOKEN-SET/m);
         expect(screen).toContain(`IN=${PLAYGROUND_WORKSPACE} CFG=${PEN_USER.home}/.claude`);
         expect(screen).toContain('/opt/pen/bin/claude');
-        expect(screen).toContain('/opt/pen/bin/gh');
+        expect(screen).toContain('/usr/bin/gh');
 
         shell.typeLine('sleep 30');
         await new Promise((resolve) => setTimeout(resolve, 1000));

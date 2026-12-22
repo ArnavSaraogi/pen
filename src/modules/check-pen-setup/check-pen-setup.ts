@@ -5,10 +5,10 @@ import * as github from '../../integrations/github/index.js';
 import { PenError } from '../../platform/errors/index.js';
 import { assertNever } from '../../platform/enums/index.js';
 import { secretsFile } from '../../platform/paths/index.js';
-import { PEN_USER, checkMachine } from '../base-image/index.js';
+import { BASE_IMAGE, PEN_USER, checkMachine, hasBaseImage } from '../base-image/index.js';
 import { readConfig } from '../config/index.js';
 import { checkDotfiles, findDotfiles } from '../dotfiles/index.js';
-import { HELPER_VERSION, readToolVersions, toolsVolumeName } from '../tools-volume/index.js';
+import { findInstalledClaudeVersion } from '../install-claude/index.js';
 import {
     findClaudeToken,
     findGitHubToken,
@@ -27,6 +27,7 @@ import {
 
 const MINIMUM_GIT = '2.36';
 const MINIMUM_NODE = '22.12';
+const INSTALL_HELP = 'The first pen does this, or run `pen update` now.';
 const DOCKER_INSTALL = 'Install Docker Engine: https://docs.docker.com/engine/install/';
 
 export function isVersionAtLeast({ version, minimum }: IsVersionAtLeastParams): boolean {
@@ -53,11 +54,16 @@ export function checkThisMachine(): Promise<readonly CheckResult[]> {
     return Promise.resolve([{ status: CheckStatus.Ok, message: `Linux x86_64, user ID ${PEN_USER.id}` }]);
 }
 
+async function checkBaseImage(): Promise<CheckResult> {
+    if (await hasBaseImage()) return { status: CheckStatus.Ok, message: `base image ${BASE_IMAGE}` };
+    return { status: CheckStatus.Warning, message: "the base image isn't downloaded yet", fix: INSTALL_HELP };
+}
+
 export async function checkDocker(): Promise<readonly CheckResult[]> {
     const status = await docker.readStatus();
     switch (status.access) {
         case docker.Access.Working:
-            return [{ status: CheckStatus.Ok, message: `Docker ${status.version}` }];
+            return [{ status: CheckStatus.Ok, message: `Docker ${status.version}` }, await checkBaseImage()];
         case docker.Access.NotInstalled:
             return [{ status: CheckStatus.Failure, message: "Docker isn't installed", fix: DOCKER_INSTALL }];
         case docker.Access.NeedsSudo:
@@ -113,37 +119,10 @@ export async function checkPrograms(): Promise<readonly CheckResult[]> {
     return [checkGit(await git.findVersion()), checkNode(process.versions.node)];
 }
 
-export async function checkToolsVolume(): Promise<readonly CheckResult[]> {
-    let versions;
-    try {
-        versions = await readToolVersions();
-    } catch (error) {
-        const failure = failureFrom(error);
-        return [{ ...failure, message: `couldn't read the ${toolsVolumeName()} volume: ${failure.message}` }];
-    }
-    if (versions?.claudeCode === undefined || versions.gh === undefined) {
-        return [
-            {
-                status: CheckStatus.Warning,
-                message: `${claude.PRODUCT_NAME} and gh for pens aren't installed yet`,
-                fix: 'pen installs them with the first pen, or run `pen update` now.',
-            },
-        ];
-    }
-    const results: CheckResult[] = [
-        {
-            status: CheckStatus.Ok,
-            message: `${claude.PRODUCT_NAME} ${versions.claudeCode}, gh ${versions.gh}`,
-        },
-    ];
-    if (versions.helper !== HELPER_VERSION) {
-        results.push({
-            status: CheckStatus.Warning,
-            message: "pen's helper in pens is out of date",
-            fix: 'Run `pen update`.',
-        });
-    }
-    return results;
+export function checkClaudeInstall(): readonly CheckResult[] {
+    const version = findInstalledClaudeVersion();
+    if (version !== undefined) return [{ status: CheckStatus.Ok, message: `${claude.PRODUCT_NAME} ${version}` }];
+    return [{ status: CheckStatus.Warning, message: `${claude.PRODUCT_NAME} isn't installed yet`, fix: INSTALL_HELP }];
 }
 
 async function checkGitHubToken(secrets: Secrets): Promise<CheckResult> {
@@ -208,7 +187,7 @@ const SETUP_CHECKS: readonly SetupCheck[] = [
     checkThisMachine,
     checkDocker,
     checkPrograms,
-    checkToolsVolume,
+    checkClaudeInstall,
     checkTokens,
     checkDotfilesSetup,
 ];

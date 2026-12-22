@@ -9,7 +9,7 @@ import { PenDataPart, deletePenData } from '../delete-pen-data/index.js';
 import { runWithPenLock } from '../pen-lock/index.js';
 import { cloneFolder, hasClone, penPaths, readPenRecord, updatePenRecord } from '../pen-records/index.js';
 import { PenState, readPenStatus } from '../pen-status/index.js';
-import { updateToolsOnceADay } from '../tools-volume/index.js';
+import { updateClaudeOnceADay } from '../install-claude/index.js';
 import { checkPenRunningLimit } from '../check-pen-running-limit/index.js';
 import { readClaudeToken, readGitHubToken, readSecrets } from '../secrets/index.js';
 import { startPenContainer, type StartedContainer } from '../start-pen-container/index.js';
@@ -59,7 +59,7 @@ async function prepareToResume({ name, onProgress }: ResumePenParams): Promise<S
         writeLogEntry(`cloned ${record.repo} (${branch}) again for pen ${name}`);
     }
 
-    await updateToolsOnceADay({ githubToken: token, onProgress });
+    await updateClaudeOnceADay({ onProgress });
     return startPenContainer({ record, config, secrets, onProgress });
 }
 

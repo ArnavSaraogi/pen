@@ -4,7 +4,7 @@ import { join } from 'node:path';
 export const PEN = join(import.meta.dirname, '..', '..', '..', 'bin', 'pen.js');
 
 function listTestVariables(): string[] {
-    const names = ['XDG_CONFIG_HOME', 'XDG_DATA_HOME', 'XDG_STATE_HOME', 'PEN_TOOLS_VOLUME', 'PATH', 'HOME'];
+    const names = ['XDG_CONFIG_HOME', 'XDG_DATA_HOME', 'XDG_STATE_HOME', 'PATH', 'HOME'];
     return names.flatMap((name) => {
         const value = process.env[name];
         return value === undefined || value === '' ? [] : ['-e', `${name}=${value}`];

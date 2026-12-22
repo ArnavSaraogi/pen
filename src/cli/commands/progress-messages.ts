@@ -1,6 +1,7 @@
+import { BaseImageStep } from '../../modules/base-image/index.js';
 import { CreatePenStep, type CreatePenProgress } from '../../modules/create-pen/index.js';
-import { CLAUDE, OpenClaudeStep, type OpenClaudeProgress } from '../../modules/claude-in-pen/index.js';
-import { ToolsVolumeStep, TOOL_NAMES } from '../../modules/tools-volume/index.js';
+import { CLAUDE, CLAUDE_PRODUCT, OpenClaudeStep, type OpenClaudeProgress } from '../../modules/claude-in-pen/index.js';
+import { InstallClaudeStep } from '../../modules/install-claude/index.js';
 import { ResumePenStep, type ResumePenProgress } from '../../modules/resume-pen/index.js';
 import { StartPenContainerStep } from '../../modules/start-pen-container/index.js';
 import { assertNever } from '../../platform/enums/index.js';
@@ -17,16 +18,17 @@ export function printProgress(progress: Progress): void {
         case ResumePenStep.BranchGone:
             printMessage(`${progress.branch} is gone from GitHub; starting from ${progress.startBranch}`);
             return;
-        case ToolsVolumeStep.Installing: {
-            const tools = progress.tools.map(({ tool, version }) => `${TOOL_NAMES[tool]} ${version}`);
-            printMessage(`installing ${tools.join(' and ')} for pens...`);
+        case InstallClaudeStep.Installing:
+            printMessage(`installing ${CLAUDE_PRODUCT} ${progress.version} for pens...`);
             return;
-        }
-        case ToolsVolumeStep.UpdateFailed:
-            printMessage(`pen: couldn't update ${Object.values(TOOL_NAMES).join(' and ')}: ${progress.problem}`);
+        case InstallClaudeStep.UpdateFailed:
+            printMessage(`pen: couldn't update ${CLAUDE_PRODUCT}: ${progress.problem}`);
             return;
-        case StartPenContainerStep.DownloadingImage:
+        case BaseImageStep.Downloading:
             printMessage('downloading the base image (4 GB, only the first time)...');
+            return;
+        case BaseImageStep.LookingForUpdate:
+            printMessage('looking for a newer base image...');
             return;
         case StartPenContainerStep.Starting:
             printMessage('starting the container...');

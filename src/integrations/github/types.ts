@@ -28,9 +28,3 @@ export interface HasBranchParams {
     readonly repo: string;
     readonly branch: string;
 }
-
-export interface ReadLatestReleaseParams {
-    /** GitHub allows more requests with a token. */
-    readonly token: string | undefined;
-    readonly repo: string;
-}

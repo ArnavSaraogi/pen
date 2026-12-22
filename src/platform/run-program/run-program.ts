@@ -52,7 +52,7 @@ export function runProgram(params: RunProgramParams): Promise<ProgramOutput> {
         const child = spawn(program, args, {
             cwd: params.cwd,
             env: { ...process.env, ...params.env },
-            stdio: isInteractive ? 'inherit' : [params.input === undefined ? 'ignore' : 'pipe', 'pipe', 'pipe'],
+            stdio: isInteractive ? 'inherit' : ['ignore', 'pipe', 'pipe'],
         });
 
         let stdout = '';
@@ -70,11 +70,6 @@ export function runProgram(params: RunProgramParams): Promise<ProgramOutput> {
         };
         capture({ stream: child.stdout, collect: (text) => (stdout += text) });
         capture({ stream: child.stderr, collect: (text) => (stderr += text) });
-
-        if (params.input !== undefined && child.stdin) {
-            child.stdin.on('error', () => undefined);
-            child.stdin.end(params.input);
-        }
 
         child.on('error', (error: NodeJS.ErrnoException) => {
             if (error.code === 'ENOENT') {

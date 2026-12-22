@@ -3,10 +3,10 @@ import * as docker from '../../integrations/docker/index.js';
 import * as git from '../../integrations/git/index.js';
 import type { ProgramOutput } from '../../platform/run-program/index.js';
 import { PEN_USER } from '../base-image/index.js';
-import { TOOLS_BIN_FOLDER } from '../tools-volume/index.js';
+import { PROGRAMS_FOLDER_IN_PEN } from '../install-claude/index.js';
 import type { DeterminePenEnvironmentParams, RunInPenParams } from './types.js';
 
-const RUN_WITH_TOOLS_ON_PATH = `PATH="${TOOLS_BIN_FOLDER}:$PATH"; export PATH; exec "$@"`;
+const RUN_WITH_CLAUDE_ON_PATH = `PATH="${PROGRAMS_FOLDER_IN_PEN}:$PATH"; export PATH; exec "$@"`;
 
 export async function determinePenEnvironment({
     secrets,
@@ -32,7 +32,7 @@ export function runInPen({ target, command, ...options }: RunInPenParams): Promi
         containerId: target.containerId,
         workingFolder: target.workspaceFolder,
         environment: target.environment,
-        command: ['sh', '-c', RUN_WITH_TOOLS_ON_PATH, 'pen', ...command],
+        command: ['sh', '-c', RUN_WITH_CLAUDE_ON_PATH, 'pen', ...command],
         ...options,
     });
 }

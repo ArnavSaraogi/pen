@@ -1,10 +1,7 @@
-/** Bump it whenever the helper changes. */
-export const HELPER_VERSION = 1;
-
 export const HELPER_ALREADY_RUNNING = 75;
 
-export const HELPER_SCRIPT = `#!/bin/sh
-# pen-helper version ${HELPER_VERSION}
+/** Keeps track of the one Claude that runs in a pen. */
+const HELPER_SCRIPT = `
 set -u
 record=\${PEN_HELPER_RECORD:-/tmp/pen/agent}
 
@@ -52,12 +49,14 @@ case "\${1:-}" in
     running && exit 1
     exit 0
     ;;
-  version)
-    echo ${HELPER_VERSION}
-    ;;
   *)
-    echo "usage: pen-helper run <program> [args...] | status | stop | version" >&2
+    echo "usage: pen-helper run <program> [args...] | status | stop" >&2
     exit 64
     ;;
 esac
 `;
+
+/** Each command brings the script along, which leaves nothing to install or update in the pen. */
+export function helperCommand(args: readonly string[]): readonly string[] {
+    return ['sh', '-c', HELPER_SCRIPT, 'pen-helper', ...args];
+}

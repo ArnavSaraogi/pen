@@ -1,4 +1,4 @@
-import type { ToolsVolumeProgress } from '../tools-volume/index.js';
+import type { InstallClaudeProgress } from '../install-claude/index.js';
 import type { StartPenContainerProgress, StartedContainer } from '../start-pen-container/index.js';
 
 export enum CreatePenStep {
@@ -7,7 +7,7 @@ export enum CreatePenStep {
 
 export type CreatePenProgress =
     | { readonly step: CreatePenStep.Cloning; readonly repo: string; readonly branch: string }
-    | ToolsVolumeProgress
+    | InstallClaudeProgress
     | StartPenContainerProgress;
 
 export enum CreatePenOutcome {
