@@ -3,21 +3,19 @@ import { existsSync, mkdtempSync, readFileSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { beforeEach, describe, expect, it } from 'vitest';
-import { HELPER_ALREADY_RUNNING, HELPER_SCRIPT, HELPER_VERSION } from './helper-script.js';
+import { HELPER_ALREADY_RUNNING, helperCommand } from './helper-script.js';
 
 let folder: string;
-let script: string;
 let record: string;
 
 beforeEach(() => {
     folder = mkdtempSync(join(tmpdir(), 'pen-helper-'));
-    script = join(folder, 'pen-helper');
     record = join(folder, 'record', 'agent');
-    writeFileSync(script, HELPER_SCRIPT, { mode: 0o755 });
 });
 
 function helper(...args: string[]): SpawnSyncReturns<string> {
-    return spawnSync(script, args, { env: { ...process.env, PEN_HELPER_RECORD: record }, encoding: 'utf8' });
+    const [program = '', ...rest] = helperCommand(args);
+    return spawnSync(program, rest, { env: { ...process.env, PEN_HELPER_RECORD: record }, encoding: 'utf8' });
 }
 
 async function until(check: () => boolean): Promise<void> {
@@ -28,7 +26,8 @@ async function until(check: () => boolean): Promise<void> {
 }
 
 function start(...program: string[]): { child: ChildProcess; exited: Promise<NodeJS.Signals | null> } {
-    const child = spawn(script, ['run', ...program], {
+    const [shell = '', ...rest] = helperCommand(['run', ...program]);
+    const child = spawn(shell, rest, {
         env: { ...process.env, PEN_HELPER_RECORD: record },
         stdio: 'ignore',
     });
@@ -41,10 +40,6 @@ function start(...program: string[]): { child: ChildProcess; exited: Promise<Nod
 }
 
 describe("pen's helper", () => {
-    it('reports its version', () => {
-        expect(helper('version').stdout.trim()).toBe(String(HELPER_VERSION));
-    });
-
     it('reports nothing running before anything was started', () => {
         expect(helper('status').status).toBe(1);
         expect(helper('stop').status).toBe(0);

@@ -6,20 +6,15 @@ import {
     ContainerState,
     type Container,
     type CopyFolderIntoContainerParams,
-    type CreateVolumeParams,
     type Labels,
     type Mount,
+    type NameImageParams,
     type RunContainerParams,
     type RunHelperContainerParams,
     type RunInContainerParams,
     type StartContainerParams,
     type Status,
 } from './types.js';
-
-/** Small, with the curl and bash that helper scripts need. */
-export const HELPER_IMAGE = 'buildpack-deps:bookworm-curl';
-
-const DOCKER_HINT = 'Run `pen doctor` to check Docker.';
 
 async function runDockerForCheck(args: readonly string[]): Promise<ProgramOutput | undefined> {
     try {
@@ -47,52 +42,32 @@ function formatLabelArguments(labels: Labels): readonly string[] {
 }
 
 function formatMountArgument(mount: Mount): string {
-    return `type=${mount.kind},source=${mount.source},target=${mount.target}`;
+    const access = mount.isReadOnly === true ? ',readonly' : '';
+    return `type=bind,source=${mount.source},target=${mount.target}${access}`;
 }
 
-function parseLabels(json: string): Labels {
-    const parsed: unknown = JSON.parse(json);
-    if (parsed === null || typeof parsed !== 'object') return {};
-    return Object.fromEntries(
-        Object.entries(parsed).filter((entry): entry is [string, string] => typeof entry[1] === 'string'),
-    );
-}
-
-export async function findVolumeLabels(name: string): Promise<Labels | undefined> {
-    const output = await runProgram({
-        program: Program.Docker,
-        args: ['volume', 'inspect', '--format', '{{json .Labels}}', name],
-        isFailureAllowed: true,
-    });
-    if (output.exitCode !== 0) {
-        if (/no such volume/i.test(output.stderr)) return undefined;
-        throw new PenError({
-            message: `couldn't inspect the Docker volume ${name}: ${output.stderr.trim()}`,
-            hint: DOCKER_HINT,
-        });
-    }
-    return parseLabels(output.stdout);
-}
-
-export async function createVolume({ name, labels }: CreateVolumeParams): Promise<void> {
-    await runProgram({ program: Program.Docker, args: ['volume', 'create', ...formatLabelArguments(labels), name] });
-}
-
-export async function runHelperContainer({ labels, mounts, script, input }: RunHelperContainerParams): Promise<string> {
+/** Runs a script in a new container, and returns what it prints. */
+export async function runHelperContainer({
+    image,
+    user,
+    labels,
+    mounts,
+    script,
+}: RunHelperContainerParams): Promise<string> {
     const output = await runProgram({
         program: Program.Docker,
         args: [
             'run',
             '--rm',
-            '-i',
+            '--user',
+            user,
             ...formatLabelArguments(labels),
             ...mounts.flatMap((mount) => ['--mount', formatMountArgument(mount)]),
-            HELPER_IMAGE,
+            image,
             'bash',
             '-c',
             `set -euo pipefail\n${script}`,
         ],
-        ...(input === undefined ? {} : { input }),
     });
     return output.stdout;
 }
@@ -112,9 +87,31 @@ export async function listContainers(labelKey: string): Promise<readonly Contain
         });
 }
 
-export async function hasImage(image: string): Promise<boolean> {
-    const output = await runProgram({ program: Program.Docker, args: ['images', '--quiet', image] });
-    return output.stdout.trim() !== '';
+export async function findImageId(image: string): Promise<string | undefined> {
+    const output = await runProgram({
+        program: Program.Docker,
+        args: ['images', '--quiet', '--no-trunc', image],
+    });
+    const [id = ''] = output.stdout.split('\n');
+    return id === '' ? undefined : id;
+}
+
+export async function listImageNames(repository: string): Promise<readonly string[]> {
+    const output = await runProgram({
+        program: Program.Docker,
+        args: ['images', '--format', '{{.Repository}}:{{.Tag}}', repository],
+    });
+    return output.stdout.split('\n').filter((line) => line !== '');
+}
+
+export async function nameImage({ image, name }: NameImageParams): Promise<void> {
+    await runProgram({ program: Program.Docker, args: ['tag', image, name] });
+}
+
+/** Without --force, Docker refuses while a container uses the image, also a stopped one. */
+export async function deleteImageIfUnused(image: string): Promise<boolean> {
+    const output = await runProgram({ program: Program.Docker, args: ['rmi', image], isFailureAllowed: true });
+    return output.exitCode === 0;
 }
 
 /** Docker draws its download progress only when it has the terminal. */

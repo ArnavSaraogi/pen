@@ -8,7 +8,7 @@ import { readSecrets, type Secrets } from '../../../src/modules/secrets/index.js
 import { configFile, secretsFile } from '../../../src/platform/paths/index.js';
 import { deleteContainers } from './containers.js';
 import { PLAYGROUND } from './playground.js';
-import { useStubTools } from './stub-tools.js';
+import { useStubClaude } from './stub-claude.js';
 import { PEN, openTerminal, type Terminal } from './terminal.js';
 
 export function useRealSecrets(): Secrets {
@@ -53,15 +53,15 @@ export interface TestPens {
     createPen(name: string): Promise<Terminal>;
 }
 
-/** Gives a test file the real tokens and the stub tools, and deletes its containers and terminals at the end. */
+/** Gives a test file the real tokens and the stub Claude, and deletes its containers and terminals at the end. */
 export function useTestPens(): TestPens {
     const suffix = Math.random().toString(36).slice(2, 7);
     const names: string[] = [];
     const terminals: Terminal[] = [];
 
-    beforeAll(async () => {
+    beforeAll(() => {
         useRealSecrets();
-        await useStubTools();
+        useStubClaude();
     });
     afterAll(() => {
         for (const terminal of terminals) terminal.close();

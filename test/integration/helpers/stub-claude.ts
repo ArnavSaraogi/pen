@@ -1,8 +1,7 @@
-import { existsSync, readFileSync } from 'node:fs';
+import { existsSync, mkdirSync, readFileSync, symlinkSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
-import * as docker from '../../../src/integrations/docker/index.js';
 import { penPaths } from '../../../src/modules/pen-records/index.js';
-import { HELPER_SCRIPT, TOOLS_UPDATE_JOB, TOOLS_FOLDER, TOOLS_LABEL } from '../../../src/modules/tools-volume/index.js';
+import { CLAUDE_UPDATE_JOB, installFolder } from '../../../src/modules/install-claude/index.js';
 import { markDailyJobDone } from '../../../src/platform/daily-jobs/index.js';
 
 const STUB_CLAUDE = `#!/bin/sh
@@ -43,33 +42,12 @@ fi
 echo "stub claude ran"
 `;
 
-const STUB_GH = `#!/bin/sh
-echo "gh version stub"
-`;
-
-export async function useStubTools(): Promise<string> {
-    const volume = 'pen-tools-stub';
-    process.env.PEN_TOOLS_VOLUME = volume;
-    const labels = await docker.findVolumeLabels(volume);
-    if (labels === undefined) await docker.createVolume({ name: volume, labels: { [TOOLS_LABEL]: 'true' } });
-    else if (!(TOOLS_LABEL in labels)) throw new Error(`the volume ${volume} isn't pen's`);
-    const files = { 'claude/stub': STUB_CLAUDE, 'gh/stub': STUB_GH, 'bin/pen-helper': HELPER_SCRIPT };
-    const script = [
-        `mkdir -p ${TOOLS_FOLDER}/bin ${TOOLS_FOLDER}/claude ${TOOLS_FOLDER}/gh`,
-        ...Object.entries(files).map(
-            ([path, content]) =>
-                `cat > ${TOOLS_FOLDER}/${path} <<'PEN_STUB_EOF'\n${content}PEN_STUB_EOF\nchmod 755 ${TOOLS_FOLDER}/${path}`,
-        ),
-        `ln -sfn ../claude/stub ${TOOLS_FOLDER}/bin/claude`,
-        `ln -sfn ../gh/stub ${TOOLS_FOLDER}/bin/gh`,
-    ].join('\n');
-    await docker.runHelperContainer({
-        labels: { [TOOLS_LABEL]: 'true' },
-        mounts: [{ kind: docker.MountKind.Volume, source: volume, target: TOOLS_FOLDER }],
-        script,
-    });
-    markDailyJobDone(TOOLS_UPDATE_JOB);
-    return volume;
+export function useStubClaude(): void {
+    const folder = installFolder();
+    for (const name of ['versions', 'bin']) mkdirSync(join(folder, name), { recursive: true });
+    writeFileSync(join(folder, 'versions', 'stub'), STUB_CLAUDE, { mode: 0o755 });
+    if (!existsSync(join(folder, 'bin', 'claude'))) symlinkSync('../versions/stub', join(folder, 'bin', 'claude'));
+    markDailyJobDone(CLAUDE_UPDATE_JOB);
 }
 
 export interface StubCall {

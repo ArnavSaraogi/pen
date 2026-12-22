@@ -2,7 +2,6 @@ import { PenError } from '../../platform/errors/index.js';
 import { HTTP_STATUS, httpGet } from '../../platform/http/index.js';
 import type {
     HasBranchParams,
-    ReadLatestReleaseParams,
     ReadRepositoryParams,
     Repository,
     RequestParams,
@@ -91,11 +90,4 @@ export async function hasBranch({ token, repo, branch }: HasBranchParams): Promi
     if (response.status === HTTP_STATUS.NotFound) return false;
     if (!response.ok) throw unexpectedAnswerError({ response, what: `looking up branch ${branch} of ${repo}` });
     return true;
-}
-
-export async function readLatestRelease({ token, repo }: ReadLatestReleaseParams): Promise<string> {
-    const response = await request({ token, path: `/repos/${repo}/releases/latest` });
-    if (isTokenRefused(response)) throw tokenRefusedError(response);
-    if (!response.ok) throw unexpectedAnswerError({ response, what: `looking up the latest release of ${repo}` });
-    return ((await response.json()) as { tag_name: string }).tag_name;
 }

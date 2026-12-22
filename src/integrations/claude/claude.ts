@@ -79,16 +79,12 @@ export async function readLatestVersion(): Promise<string> {
     return version;
 }
 
-export function formatInstallScript({ toolsFolder, version }: FormatInstallScriptParams): string {
+/** The official installer puts a link to the program in ~/.local/bin. */
+export function formatInstallScript({ version, file }: FormatInstallScriptParams): string {
     return `
-home=${toolsFolder}/.install-home
-rm -rf "$home" && mkdir -p "$home" ${toolsFolder}/claude
-curl -fsSL https://claude.ai/install.sh | HOME="$home" bash -s -- ${version} >&2
-installed=$(basename "$(readlink "$home/.local/bin/claude")")
-mv "$home/.local/share/claude/versions/$installed" "${toolsFolder}/claude/$installed"
-touch "${toolsFolder}/claude/$installed"
-rm -rf "$home"
-echo "$installed"
+curl -fsSL https://claude.ai/install.sh | bash -s -- ${version}
+cp -L "$HOME/.local/bin/${PROGRAM}" "${file}.new"
+mv "${file}.new" "${file}"
 `;
 }
 

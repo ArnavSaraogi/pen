@@ -100,9 +100,4 @@ describe('runProgram', () => {
         await expect(failure).rejects.toBeInstanceOf(PenError);
         await expect(failure).rejects.toThrow("docker isn't installed, or isn't on your PATH.");
     });
-
-    it('sends input on stdin', async () => {
-        const output = await runProgram({ program: Program.Git, args: ['hash-object', '--stdin'], input: 'hello\n' });
-        expect(output.stdout.trim()).toBe('ce013625030ba8dba906f756967f9e9ca394464a');
-    });
 });
