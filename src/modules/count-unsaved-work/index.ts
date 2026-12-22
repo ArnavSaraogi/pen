@@ -1,10 +1,4 @@
-export {
-    countPenUnsavedWork,
-    countUnsavedWork,
-    describeUnsavedWork,
-    isWorkSaved,
-    listCloneWorktrees,
-} from './count-unsaved-work.js';
+export { countPenUnsavedWork, describeUnsavedWork, isWorkSaved, summarizeUnsavedWork } from './count-unsaved-work.js';
 export type {
     CloneWorktree,
     CountUnsavedWorkParams,

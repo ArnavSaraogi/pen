@@ -2,11 +2,9 @@ import { mkdtempSync, readFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { PenError } from '../errors/index.js';
 import { HIDDEN_TOKEN, addTokenToHide } from '../hide-tokens/index.js';
-import { RunError, formatCommand, runProgram } from './run-program.js';
+import { ProgramMissingError, RunError, formatCommand, runProgram } from './run-program.js';
 import { setVerbosity, Verbosity } from '../verbosity/index.js';
-import { Program } from './types.js';
 
 const token = 'not-a-real-token-0123456789abcdef';
 addTokenToHide(token);
@@ -37,20 +35,20 @@ describe('formatCommand', () => {
 
 describe('runProgram', () => {
     it('captures output', async () => {
-        const output = await runProgram({ program: Program.Git, args: ['--version'] });
+        const output = await runProgram({ program: 'git', args: ['--version'] });
         expect(output.exitCode).toBe(0);
         expect(output.stdout).toMatch(/^git version/);
     });
 
     it('shows nothing without --verbose', async () => {
-        await runProgram({ program: Program.Git, args: ['--version'] });
+        await runProgram({ program: 'git', args: ['--version'] });
         expect(stderr).toBe('');
     });
 
     it('with --verbose, shows the command and its output, with tokens hidden', async () => {
         setVerbosity(Verbosity.Verbose);
         const output = await runProgram({
-            program: Program.Git,
+            program: 'git',
             args: ['-c', `pen.test=${token}`, 'config', '--get', 'pen.test'],
         });
         expect(output.stdout.trim()).toBe(token);
@@ -62,7 +60,7 @@ describe('runProgram', () => {
     it('hides a token split across two chunks of output', async () => {
         setVerbosity(Verbosity.Verbose);
         const script = `!printf %s ${token.slice(0, 16)}; sleep 0.2; printf '%s\\n' ${token.slice(16)}`;
-        const output = await runProgram({ program: Program.Git, args: ['-c', `alias.split=${script}`, 'split'] });
+        const output = await runProgram({ program: 'git', args: ['-c', `alias.split=${script}`, 'split'] });
         expect(output.stdout.trim()).toBe(token);
         expect(stderr).toContain(`${HIDDEN_TOKEN}\n`);
         expect(stderr).not.toContain(token);
@@ -71,7 +69,7 @@ describe('runProgram', () => {
     it('writes the command and output to a log file, with tokens hidden', async () => {
         const logFile = join(mkdtempSync(join(tmpdir(), 'pen-run-')), 'run.log');
         await runProgram({
-            program: Program.Git,
+            program: 'git',
             args: ['-c', `pen.test=${token}`, 'config', '--get', 'pen.test'],
             logFile,
         });
@@ -81,7 +79,7 @@ describe('runProgram', () => {
     });
 
     it('throws a RunError with tokens hidden when the program fails', async () => {
-        const failure = runProgram({ program: Program.Git, args: [token] });
+        const failure = runProgram({ program: 'git', args: [token] });
         await expect(failure).rejects.toBeInstanceOf(RunError);
         const error = (await failure.catch((caught: unknown) => caught)) as RunError;
         expect(error.output.exitCode).not.toBe(0);
@@ -91,13 +89,13 @@ describe('runProgram', () => {
     });
 
     it("doesn't throw when failure is allowed", async () => {
-        const output = await runProgram({ program: Program.Git, args: ['not-a-command'], isFailureAllowed: true });
+        const output = await runProgram({ program: 'git', args: ['not-a-command'], isFailureAllowed: true });
         expect(output.exitCode).not.toBe(0);
     });
 
-    it('says how to fix a missing program', async () => {
-        const failure = runProgram({ program: Program.Docker, args: ['version'], env: { PATH: '/nonexistent' } });
-        await expect(failure).rejects.toBeInstanceOf(PenError);
+    it('says when a program is missing', async () => {
+        const failure = runProgram({ program: 'docker', args: ['version'], env: { PATH: '/nonexistent' } });
+        await expect(failure).rejects.toBeInstanceOf(ProgramMissingError);
         await expect(failure).rejects.toThrow("docker isn't installed, or isn't on your PATH.");
     });
 });

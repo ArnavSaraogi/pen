@@ -3,6 +3,7 @@ import * as git from '../../integrations/git/index.js';
 import * as github from '../../integrations/github/index.js';
 import { PenError } from '../../platform/errors/index.js';
 import { writeLogEntry } from '../../platform/log/index.js';
+import { formatCount } from '../../platform/text/index.js';
 import { checkMachine } from '../base-image/index.js';
 import { readConfig } from '../config/index.js';
 import { deleteContainerAndClone } from '../delete-pen/index.js';
@@ -27,7 +28,7 @@ async function checkRunningLimit({ config, name }: CheckRunningLimitParams): Pro
     const running = await listRunningPenNames();
     if (running.includes(name) || running.length < config.maxRunning) return;
     throw new PenError({
-        message: `${running.length} pen${running.length === 1 ? ' is' : 's are'} running, the most maxRunning in config.json allows.`,
+        message: `${formatCount({ count: running.length, noun: 'pen' })} ${running.length === 1 ? 'is' : 'are'} running, the most maxRunning in config.json allows.`,
         hint: `Stop one with \`pen stop <name>\` (running: ${running.join(', ')}), or raise maxRunning.`,
     });
 }

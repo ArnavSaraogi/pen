@@ -3,14 +3,18 @@ export interface TokenAccount {
     readonly expires: string | undefined;
 }
 
-export interface RequestParams {
-    readonly token: string | undefined;
+export interface FindAnswerParams {
+    readonly token: string;
     readonly path: string;
+    /** For errors: "GitHub answered HTTP 500 when <action>." */
+    readonly action: string;
+    /** What GitHub answers when there's nothing there. */
+    readonly missingStatuses: readonly number[];
 }
 
-export interface UnexpectedAnswerErrorParams {
-    readonly response: Response;
-    readonly what: string;
+export interface Answer {
+    readonly headers: Headers;
+    readField(name: string): string;
 }
 
 export interface Repository {

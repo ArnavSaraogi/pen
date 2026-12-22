@@ -1,6 +1,7 @@
 import { existsSync } from 'node:fs';
 import { isAbsolute, join, relative, resolve, sep } from 'node:path';
 import * as git from '../../integrations/git/index.js';
+import { formatCount } from '../../platform/text/index.js';
 import { cloneFolder, workspaceFolder, type PenRecord } from '../pen-records/index.js';
 import type {
     CloneWorktree,
@@ -71,14 +72,28 @@ export function isWorkSaved(work: UnsavedWork): boolean {
     return work.changedFiles === 0 && work.unpushed.length === 0;
 }
 
+function describeChangedFiles({ changedFiles }: UnsavedWork): readonly string[] {
+    return changedFiles === 0 ? [] : [`${formatCount({ count: changedFiles, noun: 'file' })} changed`];
+}
+
+function describeUnpushed({ branch, commits }: UnpushedBranch): string {
+    return `${formatCount({ count: commits, noun: 'commit' })} not pushed on ${branch}`;
+}
+
 export function describeUnsavedWork(work: UnsavedWork): string {
-    const parts: string[] = [];
-    if (work.changedFiles > 0) parts.push(`${work.changedFiles} file${work.changedFiles === 1 ? '' : 's'} changed`);
-    const [only] = work.unpushed;
-    if (work.unpushed.length === 1 && only)
-        parts.push(`${only.commits} commit${only.commits === 1 ? '' : 's'} not pushed`);
-    if (work.unpushed.length > 1) parts.push(`${work.unpushed.length} branches not pushed`);
-    return parts.length === 0 ? 'all pushed' : parts.join(', ');
+    return [...describeChangedFiles(work), ...work.unpushed.map(describeUnpushed)].join(', ');
+}
+
+/** Short enough for a table. */
+export function summarizeUnsavedWork(work: UnsavedWork): string {
+    const [first, ...others] = work.unpushed;
+    if (isWorkSaved(work)) return 'all pushed';
+    if (first === undefined) return describeUnsavedWork(work);
+    const unpushed =
+        others.length === 0
+            ? formatCount({ count: first.commits, noun: 'commit' })
+            : `${work.unpushed.length} branches`;
+    return [...describeChangedFiles(work), `${unpushed} not pushed`].join(', ');
 }
 
 export function countPenUnsavedWork(record: PenRecord): Promise<UnsavedWork> {

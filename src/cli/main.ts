@@ -9,8 +9,9 @@ import {
 } from './arguments/index.js';
 import { COMMANDS, type Command } from './commands/index.js';
 import { printMessage, printResult } from './terminal/index.js';
+import { findErrorHint } from '../modules/error-hints/index.js';
 import { KEEP_DAYS, purgeUnusedPensOnceADay } from '../modules/purge-unused-pens/index.js';
-import { ExitCode, PenError, UsageError } from '../platform/errors/index.js';
+import { ExitCode, PenError, UsageError, errorMessage } from '../platform/errors/index.js';
 import { setLogCommandLine, writeLogEntry } from '../platform/log/index.js';
 import { Verbosity, setVerbosity } from '../platform/verbosity/index.js';
 import { hideTokens } from '../platform/hide-tokens/index.js';
@@ -84,14 +85,15 @@ export async function runPen(params: RunPenParams): Promise<number> {
     } catch (error) {
         if (error instanceof PenError) {
             printMessage(hideTokens(`pen: ${error.message}`));
-            if (error.hint) printMessage(hideTokens(error.hint));
+            const hint = findErrorHint(error);
+            if (hint !== undefined) printMessage(hideTokens(hint));
             if (!(error instanceof UsageError)) writeLogEntry(`error: ${error.message}`);
             return error.exitCode;
         }
         const message = error instanceof Error ? (error.stack ?? error.message) : String(error);
         printMessage(hideTokens(`pen: unexpected error: ${message}`));
         printMessage('This is a bug in pen. Please report it with the output above.');
-        writeLogEntry(`error: ${error instanceof Error ? error.message : String(error)}`);
+        writeLogEntry(`error: ${errorMessage(error)}`);
         return ExitCode.Failure;
     }
 }

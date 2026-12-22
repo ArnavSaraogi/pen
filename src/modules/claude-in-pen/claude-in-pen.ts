@@ -6,6 +6,16 @@ import { openInPen } from '../run-in-pen/index.js';
 import { HELPER_ALREADY_RUNNING, helperCommand } from './helper-script.js';
 import { OpenClaudeStep, type OpenClaudeParams } from './types.js';
 
+export class ClaudeAlreadyOpenError extends PenError {
+    constructor(name: string) {
+        super({
+            message: `${claude.NAME} is already open for ${name} in another terminal.`,
+            hint: `Switch to that terminal. To stop ${claude.NAME} from here instead, run \`pen stop ${name} --force\`.`,
+        });
+        this.name = 'ClaudeAlreadyOpenError';
+    }
+}
+
 export async function isClaudeRunning(containerId: string): Promise<boolean> {
     const output = await docker.runInContainer({
         containerId,
@@ -49,10 +59,7 @@ export async function openClaude({ pen, chatMode, signal, onProgress }: OpenClau
             return ExitCode.Interrupted;
         }
         if (exitCode === HELPER_ALREADY_RUNNING) {
-            throw new PenError({
-                message: `${claude.NAME} is already open for ${name} in another terminal.`,
-                hint: `Switch to that terminal. To stop ${claude.NAME} from here instead, run \`pen stop ${name} --force\`.`,
-            });
+            throw new ClaudeAlreadyOpenError(name);
         }
         return exitCode;
     } finally {

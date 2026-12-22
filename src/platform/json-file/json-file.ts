@@ -1,6 +1,6 @@
 import { chmodSync, mkdirSync, readFileSync, renameSync, writeFileSync } from 'node:fs';
 import { dirname } from 'node:path';
-import { PenError } from '../errors/index.js';
+import { PenError, errorMessage } from '../errors/index.js';
 import type { ReadJsonFileParams, WriteFileAtomicallyParams } from './types.js';
 
 export function findJsonFile({ file, fixHint }: ReadJsonFileParams): unknown {
@@ -9,12 +9,12 @@ export function findJsonFile({ file, fixHint }: ReadJsonFileParams): unknown {
         text = readFileSync(file, 'utf8');
     } catch (error) {
         if ((error as NodeJS.ErrnoException).code === 'ENOENT') return undefined;
-        throw new PenError({ message: `couldn't read ${file}: ${(error as Error).message}`, hint: fixHint });
+        throw new PenError({ message: `couldn't read ${file}: ${errorMessage(error)}`, hint: fixHint });
     }
     try {
         return JSON.parse(text) as unknown;
     } catch (error) {
-        throw new PenError({ message: `${file} isn't valid JSON: ${(error as Error).message}`, hint: fixHint });
+        throw new PenError({ message: `${file} isn't valid JSON: ${errorMessage(error)}`, hint: fixHint });
     }
 }
 

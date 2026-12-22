@@ -1,7 +1,13 @@
 import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { PenError } from '../../platform/errors/index.js';
-import { Program, RunError, runProgram } from '../../platform/run-program/index.js';
+import {
+    ProgramMissingError,
+    RunError,
+    runProgram,
+    type ProgramOutput,
+    type RunProgramParams,
+} from '../../platform/run-program/index.js';
 import type {
     CloneRepositoryParams,
     CountChangedFilesParams,
@@ -13,6 +19,10 @@ import type {
     Setting,
     WorktreeLink,
 } from './types.js';
+
+function runGit(params: Omit<RunProgramParams, 'program'>): Promise<ProgramOutput> {
+    return runProgram({ program: 'git', ...params });
+}
 
 const TOKEN_CREDENTIAL_HELPER =
     '!f() { test "$1" = get && echo username=x-access-token && echo "password=$GH_TOKEN"; }; f';
@@ -36,14 +46,13 @@ export function credentialEnvironment({
     return environment;
 }
 
-export function repositoryUrl(repo: string): string {
+function repositoryUrl(repo: string): string {
     return `https://github.com/${repo}.git`;
 }
 
 export async function cloneRepository({ token, repo, branch, folder }: CloneRepositoryParams): Promise<void> {
     try {
-        await runProgram({
-            program: Program.Git,
+        await runGit({
             args: ['clone', '--filter=blob:none', '--branch', branch, '--', repositoryUrl(repo), folder],
             env: credentialEnvironment({ token }),
         });
@@ -60,8 +69,7 @@ export async function cloneRepository({ token, repo, branch, folder }: CloneRepo
  * and GIT_OPTIONAL_LOCKS=0 keeps `git status` from taking locks Claude might need.
  */
 async function runHostGit({ args, folder }: RunHostGitParams): Promise<string> {
-    const output = await runProgram({
-        program: Program.Git,
+    const output = await runGit({
         args: ['-c', 'core.fsmonitor=false', ...args],
         cwd: folder,
         env: { GIT_OPTIONAL_LOCKS: '0' },
@@ -81,19 +89,17 @@ export async function findCurrentBranch(folder: string): Promise<string | undefi
 
 export async function findHostIdentity(): Promise<Identity | undefined> {
     const readSetting = async (key: string) =>
-        (
-            await runProgram({ program: Program.Git, args: ['config', '--get', key], isFailureAllowed: true })
-        ).stdout.trim();
+        (await runGit({ args: ['config', '--get', key], isFailureAllowed: true })).stdout.trim();
     const [name, email] = await Promise.all([readSetting('user.name'), readSetting('user.email')]);
     return name !== '' && email !== '' ? { name, email } : undefined;
 }
 
 export async function findVersion(): Promise<string | undefined> {
     try {
-        const output = await runProgram({ program: Program.Git, args: ['--version'], isFailureAllowed: true });
+        const output = await runGit({ args: ['--version'], isFailureAllowed: true });
         return output.exitCode === 0 ? /(\d+\.\d+(?:\.\d+)?)/.exec(output.stdout)?.[1] : undefined;
     } catch (error) {
-        if (error instanceof PenError) return undefined;
+        if (error instanceof ProgramMissingError) return undefined;
         throw error;
     }
 }
@@ -161,8 +167,7 @@ export async function countDetachedHeadCommits({
     gitFolder,
 }: CountDetachedHeadCommitsParams): Promise<number | undefined> {
     const target = gitFolder === undefined ? [] : ['--git-dir', gitFolder];
-    const symbolic = await runProgram({
-        program: Program.Git,
+    const symbolic = await runGit({
         args: [...target, 'symbolic-ref', '-q', 'HEAD'],
         cwd: folder,
         isFailureAllowed: true,

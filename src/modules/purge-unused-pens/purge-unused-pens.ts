@@ -1,4 +1,4 @@
-import { isDailyJobDue, markDailyJobDone } from '../../platform/daily-jobs/index.js';
+import { DAY_MS, isDailyJobDue, markDailyJobDone } from '../../platform/daily-jobs/index.js';
 import { PenError } from '../../platform/errors/index.js';
 import { writeLogEntry } from '../../platform/log/index.js';
 import { deleteWholePen } from '../delete-pen/index.js';
@@ -13,7 +13,6 @@ import type {
 
 /** Claude's own default for keeping chats. */
 export const KEEP_DAYS = 30;
-const DAY_MS = 24 * 60 * 60 * 1000;
 const PURGE_JOB = 'pruned';
 
 export function isPurgeDue({ isRemoved, lastUsed, now }: IsPurgeDueParams): boolean {

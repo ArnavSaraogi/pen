@@ -1,6 +1,7 @@
 import { PenError } from '../../platform/errors/index.js';
 import { assertNever } from '../../platform/enums/index.js';
 import { HTTP_STATUS, httpGet } from '../../platform/http/index.js';
+import { isJsonObject } from '../../platform/json-file/index.js';
 import { readdirSync } from 'node:fs';
 import { join } from 'node:path';
 import { ChatMode, TokenName, type FormatInstallScriptParams, type HasChatParams, type Token } from './types.js';
@@ -10,9 +11,14 @@ export const PRODUCT_NAME = 'Claude Code';
 
 export const TOKEN_NAMES: readonly TokenName[] = [TokenName.OauthToken, TokenName.ApiKey];
 
-export const TOKEN_HELP = 'Run `claude setup-token` on any machine where you use Claude, then `pen setup`.';
-
 const ANTHROPIC_API_VERSION = '2023-06-01';
+
+export class TokenRefusedError extends PenError {
+    constructor() {
+        super({ message: 'the Anthropic API refused the Claude token.' });
+        this.name = 'TokenRefusedError';
+    }
+}
 
 export function identifyToken(value: string): TokenName | undefined {
     if (value.startsWith('sk-ant-oat')) return TokenName.OauthToken;
@@ -40,10 +46,7 @@ export async function checkToken(token: Token): Promise<void> {
     });
     if (response.ok) return;
     if (response.status === HTTP_STATUS.Unauthorized || response.status === HTTP_STATUS.Forbidden) {
-        throw new PenError({
-            message: `the Anthropic API refused the Claude token (HTTP ${response.status})`,
-            hint: TOKEN_HELP,
-        });
+        throw new TokenRefusedError();
     }
     throw new PenError({
         message: `the Anthropic API answered HTTP ${response.status} when checking the Claude token`,
@@ -69,11 +72,12 @@ export async function readLatestVersion(): Promise<string> {
             hint: 'Try again in a minute.',
         });
     }
-    const { version } = (await response.json()) as { version: unknown };
+    const body: unknown = await response.json();
+    const version = isJsonObject(body) ? body.version : undefined;
     if (typeof version !== 'string' || !RELEASE_VERSION.test(version)) {
         throw new PenError({
             message: `npm reported an odd Claude Code version: ${String(version)}`,
-            hint: 'Pens keep the current one. Run `pen update` again later.',
+            hint: 'Try again later.',
         });
     }
     return version;

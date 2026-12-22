@@ -44,7 +44,7 @@ describe('pen rm', () => {
         const result = runPen('rm', name);
         expect(result.status).toBe(1);
         expect(result.stderr).toContain(
-            `${name} has work that isn't on GitHub: 1 changed file, and commits that aren't on GitHub on test-rm-branch (1 commit).`,
+            `${name} has work that isn't on GitHub: 1 file changed, 1 commit not pushed on test-rm-branch.`,
         );
         expect(result.stderr).toContain(`pen shell ${name}`);
     });
@@ -67,7 +67,7 @@ describe('pen rm', () => {
         expect(listContainerIds(name)).toEqual([]);
         expect(readFileSync(logFile(), 'utf8')).toMatch(
             new RegExp(
-                `removed pen ${name} \\(on test-rm-branch\\) \\(with --force: deleted 2 changed files, and commits`,
+                `removed pen ${name} \\(on test-rm-branch\\) \\(with --force: lost 2 files changed, 1 commit not pushed`,
             ),
         );
         expect(runPen('ls', '--all').stdout).toMatch(new RegExp(`${name}\\s+${PLAYGROUND}\\s+removed`));

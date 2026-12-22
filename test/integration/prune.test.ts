@@ -2,10 +2,10 @@ import { existsSync, mkdirSync, readFileSync, rmSync, utimesSync, writeFileSync 
 import { dirname, join } from 'node:path';
 import { beforeEach, describe, expect, it } from 'vitest';
 import { cloneFolder, createPenRecord, penPaths, updatePenRecord } from '../../src/modules/pen-records/index.js';
+import { DAY_MS } from '../../src/platform/daily-jobs/index.js';
 import { logFile, xdgStateFolder } from '../../src/platform/paths/index.js';
 import { PLAYGROUND, runPen, useRealSecrets } from './helpers/index.js';
 
-const DAY_MS = 24 * 60 * 60 * 1000;
 const marker = (): string => join(xdgStateFolder(), 'pruned');
 
 function makePen({ name, daysAgo, isCloned }: { name: string; daysAgo: number; isCloned: boolean }): void {

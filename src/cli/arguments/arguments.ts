@@ -1,5 +1,5 @@
 import { parseArgs, type ParseArgsOptionsConfig } from 'node:util';
-import { UsageError } from '../../platform/errors/index.js';
+import { UsageError, errorMessage } from '../../platform/errors/index.js';
 import type {
     CommandHelp,
     FormatHelpParams,
@@ -33,7 +33,7 @@ export function parseOptions({ args, options }: ParseOptionsParams): ParseOption
         const { positionals, values } = parseArgs({ args: [...args], options, allowPositionals: true, strict: true });
         return { positionals, values: values as ParseOptionsResult['values'] };
     } catch (error) {
-        throw new UsageError({ message: error instanceof Error ? error.message : String(error) });
+        throw new UsageError({ message: errorMessage(error) });
     }
 }
 

@@ -1,6 +1,3 @@
-import type { Config } from '../config/index.js';
-import type { Secrets } from '../secrets/index.js';
-
 export enum CheckStatus {
     Ok = 'ok',
     Warning = 'warning',
@@ -17,12 +14,15 @@ export interface CheckPenSetupParams {
     readonly onResult: (result: CheckResult) => void;
 }
 
-export interface SetupFiles {
-    readonly config: Config | undefined;
-    readonly secrets: Secrets | undefined;
-}
+export type SetupCheck = () => Promise<readonly CheckResult[]> | readonly CheckResult[];
 
-export type SetupCheck = (files: SetupFiles) => Promise<readonly CheckResult[]> | readonly CheckResult[];
+export type ProblemParams = Pick<CheckResult, 'message' | 'fix'>;
+
+export interface CheckVersionParams {
+    readonly program: string;
+    readonly version: string | undefined;
+    readonly minimum: string;
+}
 
 export interface IsVersionAtLeastParams {
     readonly version: string;

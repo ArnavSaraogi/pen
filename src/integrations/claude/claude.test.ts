@@ -2,8 +2,15 @@ import { mkdirSync, mkdtempSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { PenError } from '../../platform/errors/index.js';
-import { chatsFolder, checkToken, environment, formatArguments, hasChat, identifyToken } from './claude.js';
+import {
+    TokenRefusedError,
+    chatsFolder,
+    checkToken,
+    environment,
+    formatArguments,
+    hasChat,
+    identifyToken,
+} from './claude.js';
 import { ChatMode, TokenName } from './types.js';
 
 afterEach(() => {
@@ -29,13 +36,10 @@ describe('Claude tokens', () => {
         expect(headers[1]).toMatchObject({ 'x-api-key': 'sk-ant-api-y' });
     });
 
-    it('says how to get a new token when the API refuses it', async () => {
+    it('says when the API refuses a token', async () => {
         vi.stubGlobal('fetch', () => Promise.resolve(new Response('{}', { status: 401 })));
         const check = checkToken({ name: TokenName.OauthToken, value: 'sk-ant-oat-x' });
-        const error = await check.catch((caught: unknown) => caught);
-        expect(error).toBeInstanceOf(PenError);
-        expect((error as PenError).message).toContain('refused the Claude token (HTTP 401)');
-        expect((error as PenError).hint).toContain('setup-token');
+        await expect(check).rejects.toThrow(TokenRefusedError);
     });
 });
 
