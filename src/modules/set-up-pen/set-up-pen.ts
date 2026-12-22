@@ -4,7 +4,7 @@ import { assertNever } from '../../platform/enums/index.js';
 import { writeLogEntry } from '../../platform/log/index.js';
 import { readConfig, writeConfig } from '../config/index.js';
 import { findDotfilesFolderProblem } from '../dotfiles/index.js';
-import { readSecrets, writeSecrets } from '../secrets/index.js';
+import { CLAUDE_TOKEN_HELP, GITHUB_TOKEN_HELP, readSecrets, writeSecrets } from '../secrets/index.js';
 import {
     AnswerKind,
     type CheckClaudeTokenAnswerParams,
@@ -26,7 +26,7 @@ export function checkClaudeTokenAnswer({
     if (text === '') {
         return current
             ? { answer: { kind: AnswerKind.Keep } }
-            : { problem: `pen needs a Claude token. ${claude.TOKEN_HELP}` };
+            : { problem: `pen needs a Claude token. ${CLAUDE_TOKEN_HELP}` };
     }
     const name = claude.identifyToken(text);
     if (name === undefined) return { problem: "That doesn't look like a Claude token (they start with sk-ant-)." };
@@ -40,7 +40,7 @@ export function checkGitHubTokenAnswer({
     if (text === '') {
         return current !== undefined
             ? { answer: { kind: AnswerKind.Keep } }
-            : { problem: `pen needs a GitHub token. ${github.TOKEN_HELP}` };
+            : { problem: `pen needs a GitHub token. ${GITHUB_TOKEN_HELP}` };
     }
     if (/\s/.test(text)) return { problem: "That doesn't look like a GitHub token (it has spaces in it)." };
     return { answer: { kind: AnswerKind.Replace, token: text } };

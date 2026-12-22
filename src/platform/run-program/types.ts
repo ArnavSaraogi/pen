@@ -1,10 +1,5 @@
-export enum Program {
-    Docker = 'docker',
-    Git = 'git',
-}
-
 export interface RunProgramParams {
-    readonly program: Program;
+    readonly program: string;
     readonly args: readonly string[];
     readonly cwd?: string;
     readonly env?: Readonly<Record<string, string | undefined>>;

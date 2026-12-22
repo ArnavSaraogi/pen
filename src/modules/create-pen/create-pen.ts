@@ -1,9 +1,9 @@
 import * as github from '../../integrations/github/index.js';
-import { PenError } from '../../platform/errors/index.js';
+import { PenError, errorMessage } from '../../platform/errors/index.js';
 import { writeLogEntry } from '../../platform/log/index.js';
 import { deleteWholePen } from '../delete-pen/index.js';
 import { runWithPenLock } from '../pen-lock/index.js';
-import { checkPenName, createPenRecord, isPenNameTaken, type PenRecord } from '../pen-records/index.js';
+import { checkPenName, checkPenNameIsFree, createPenRecord, type PenRecord } from '../pen-records/index.js';
 import { preparePen } from '../prepare-pen/index.js';
 import { readGitHubToken, readSecrets } from '../secrets/index.js';
 import { CreatePenOutcome, type CreatePenParams, type CreatePenResult } from './types.js';
@@ -22,27 +22,20 @@ async function createRecord({ repo, name, fromBranch }: CreatePenParams): Promis
 
 /** The start log stays, for errors that point to it. */
 async function deleteFailedPen({ name, error }: { name: string; error: unknown }): Promise<void> {
-    const reason = error instanceof Error ? error.message : String(error);
-    writeLogEntry(`pen new for ${name} failed: ${reason}`);
+    writeLogEntry(`pen new for ${name} failed: ${errorMessage(error)}`);
     try {
         await deleteWholePen({ name, isStartLogKept: true });
     } catch (deleteError) {
-        const deleteReason = deleteError instanceof Error ? deleteError.message : String(deleteError);
         throw new PenError({
-            message: reason,
-            hint: `Deleting the unfinished pen failed too: ${deleteReason}\nDelete it with \`pen rm ${name} --force --purge\`.`,
+            message: errorMessage(error),
+            hint: `Deleting the unfinished pen failed too: ${errorMessage(deleteError)}\nDelete it with \`pen rm ${name} --force --purge\`.`,
         });
     }
 }
 
 async function createPenWithLock(params: CreatePenParams): Promise<CreatePenResult> {
     const { name, signal, onProgress } = params;
-    if (isPenNameTaken(name)) {
-        throw new PenError({
-            message: `the name ${name} is already used on this machine.`,
-            hint: `Pick another name, or run \`pen ls --all\` to see the pens here (\`pen rm ${name} --purge\` frees a name).`,
-        });
-    }
+    checkPenNameIsFree(name);
     const record = await createRecord(params);
     try {
         const pen = await preparePen({ record, signal, onProgress });

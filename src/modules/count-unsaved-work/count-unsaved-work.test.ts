@@ -3,7 +3,13 @@ import { mkdirSync, mkdtempSync, readFileSync, renameSync, writeFileSync } from 
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { beforeEach, describe, expect, it } from 'vitest';
-import { countUnsavedWork, describeUnsavedWork, isWorkSaved, listCloneWorktrees } from './count-unsaved-work.js';
+import {
+    countUnsavedWork,
+    describeUnsavedWork,
+    isWorkSaved,
+    listCloneWorktrees,
+    summarizeUnsavedWork,
+} from './count-unsaved-work.js';
 
 const WORKSPACE = '/workspaces/repo';
 
@@ -154,19 +160,25 @@ describe('counting unsaved work', () => {
 });
 
 describe('describing unsaved work', () => {
-    it('says it in a few words', () => {
-        expect(describeUnsavedWork({ changedFiles: 0, unpushed: [] })).toBe('all pushed');
-        expect(describeUnsavedWork({ changedFiles: 1, unpushed: [{ branch: 'main', commits: 2 }] })).toBe(
-            '1 file changed, 2 commits not pushed',
+    const onOneBranch = { changedFiles: 1, unpushed: [{ branch: 'main', commits: 2 }] };
+    const onTwoBranches = {
+        changedFiles: 3,
+        unpushed: [
+            { branch: 'a', commits: 1 },
+            { branch: 'detached HEAD', commits: 2 },
+        ],
+    };
+
+    it('names every branch', () => {
+        expect(describeUnsavedWork(onOneBranch)).toBe('1 file changed, 2 commits not pushed on main');
+        expect(describeUnsavedWork(onTwoBranches)).toBe(
+            '3 files changed, 1 commit not pushed on a, 2 commits not pushed on detached HEAD',
         );
-        expect(
-            describeUnsavedWork({
-                changedFiles: 3,
-                unpushed: [
-                    { branch: 'a', commits: 1 },
-                    { branch: 'b', commits: 1 },
-                ],
-            }),
-        ).toBe('3 files changed, 2 branches not pushed');
+    });
+
+    it('fits in a table', () => {
+        expect(summarizeUnsavedWork({ changedFiles: 0, unpushed: [] })).toBe('all pushed');
+        expect(summarizeUnsavedWork(onOneBranch)).toBe('1 file changed, 2 commits not pushed');
+        expect(summarizeUnsavedWork(onTwoBranches)).toBe('3 files changed, 2 branches not pushed');
     });
 });

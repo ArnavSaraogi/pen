@@ -13,8 +13,12 @@ export class PenError extends Error {
 }
 
 export class UsageError extends PenError {
-    constructor({ message, hint = 'Run `pen --help` to see the commands and their options.' }: UsageErrorParams) {
+    constructor({ message, hint }: UsageErrorParams) {
         super({ message, hint, exitCode: ExitCode.Usage });
         this.name = 'UsageError';
     }
+}
+
+export function errorMessage(error: unknown): string {
+    return error instanceof Error ? error.message : String(error);
 }

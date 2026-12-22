@@ -27,6 +27,13 @@ export class RunError extends PenError {
     }
 }
 
+export class ProgramMissingError extends PenError {
+    constructor(program: string) {
+        super({ message: `${program} isn't installed, or isn't on your PATH.` });
+        this.name = 'ProgramMissingError';
+    }
+}
+
 function quoteForShell(argument: string): string {
     return /^[A-Za-z0-9_@%+=:,./-]+$/.test(argument) ? argument : `'${argument.replaceAll("'", `'\\''`)}'`;
 }
@@ -73,12 +80,7 @@ export function runProgram(params: RunProgramParams): Promise<ProgramOutput> {
 
         child.on('error', (error: NodeJS.ErrnoException) => {
             if (error.code === 'ENOENT') {
-                reject(
-                    new PenError({
-                        message: `${program} isn't installed, or isn't on your PATH.`,
-                        hint: 'Run `pen doctor` to check everything pen needs.',
-                    }),
-                );
+                reject(new ProgramMissingError(program));
             } else {
                 reject(error);
             }

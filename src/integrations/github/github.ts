@@ -1,61 +1,65 @@
 import { PenError } from '../../platform/errors/index.js';
 import { HTTP_STATUS, httpGet } from '../../platform/http/index.js';
+import { isJsonObject } from '../../platform/json-file/index.js';
 import type {
+    Answer,
+    FindAnswerParams,
     HasBranchParams,
     ReadRepositoryParams,
     Repository,
-    RequestParams,
     TokenAccount,
-    UnexpectedAnswerErrorParams,
 } from './types.js';
 
 const GITHUB_API = 'https://api.github.com';
+const RETRY_HINT = 'Try again in a minute.';
 
 /** gh reads the token from this variable, and it's also the token's name in secrets.json. */
 export const TOKEN_VARIABLE = 'GH_TOKEN';
 
-export const TOKEN_HELP =
-    'Make a fine-grained token at https://github.com/settings/personal-access-tokens/new with read and write on Contents and Pull requests (and Workflows, if agents might edit GitHub Actions files), then run `pen setup`.';
+export class TokenRefusedError extends PenError {
+    constructor() {
+        super({ message: 'GitHub refused the token; it may have expired or been revoked.' });
+        this.name = 'TokenRefusedError';
+    }
+}
 
-export function request({ token, path }: RequestParams): Promise<Response> {
-    return httpGet({
+async function findAnswer({ token, path, action, missingStatuses }: FindAnswerParams): Promise<Answer | undefined> {
+    const response = await httpGet({
         url: `${GITHUB_API}${path}`,
         headers: {
             accept: 'application/vnd.github+json',
-            ...(token === undefined ? {} : { authorization: `Bearer ${token}` }),
+            authorization: `Bearer ${token}`,
             'x-github-api-version': '2022-11-28',
             'user-agent': 'pen',
         },
         serviceName: 'GitHub',
     });
-}
-
-export function isTokenRefused(response: Response): boolean {
-    return response.status === HTTP_STATUS.Unauthorized;
-}
-
-export function tokenRefusedError(response: Response): PenError {
-    return new PenError({
-        message: `GitHub refused the token (HTTP ${response.status}); it may have expired or been revoked.`,
-        hint: TOKEN_HELP,
-    });
-}
-
-export function unexpectedAnswerError({ response, what }: UnexpectedAnswerErrorParams): PenError {
-    return new PenError({
-        message: `GitHub answered HTTP ${response.status} when ${what}.`,
-        hint: 'Try again in a minute.',
-    });
+    if (response.status === HTTP_STATUS.Unauthorized) throw new TokenRefusedError();
+    if (missingStatuses.includes(response.status)) return undefined;
+    if (!response.ok) {
+        throw new PenError({ message: `GitHub answered HTTP ${response.status} when ${action}.`, hint: RETRY_HINT });
+    }
+    const body: unknown = await response.json().catch(() => undefined);
+    const readField = (name: string): string => {
+        const value = isJsonObject(body) ? body[name] : undefined;
+        if (typeof value === 'string') return value;
+        throw new PenError({ message: `GitHub's answer has no "${name}" when ${action}.`, hint: RETRY_HINT });
+    };
+    return { headers: response.headers, readField };
 }
 
 export async function readTokenAccount(token: string): Promise<TokenAccount> {
-    const response = await request({ token, path: '/user' });
-    if (response.status === HTTP_STATUS.Unauthorized || response.status === HTTP_STATUS.Forbidden) {
-        throw tokenRefusedError(response);
-    }
-    if (!response.ok) throw unexpectedAnswerError({ response, what: "looking up the token's account" });
-    const body = (await response.json()) as { login: string };
-    return { login: body.login, expires: response.headers.get('github-authentication-token-expiration') ?? undefined };
+    const answer = await findAnswer({
+        token,
+        path: '/user',
+        action: "looking up the token's account",
+        missingStatuses: [HTTP_STATUS.Forbidden],
+    });
+    if (answer === undefined) throw new TokenRefusedError();
+    return {
+        login: answer.readField('login'),
+        expires: answer.headers.get('github-authentication-token-expiration') ?? undefined,
+    };
 }
 
 const REPO_NAME_PART = /^[A-Za-z0-9._-]+$/;
@@ -70,24 +74,27 @@ export async function readRepository({ token, repo }: ReadRepositoryParams): Pro
         });
     }
     const fullName = parts.length === 2 ? withoutSuffix : `${(await readTokenAccount(token)).login}/${withoutSuffix}`;
-
-    const response = await request({ token, path: `/repos/${fullName}` });
-    if (isTokenRefused(response)) throw tokenRefusedError(response);
-    if (response.status === HTTP_STATUS.NotFound || response.status === HTTP_STATUS.Forbidden) {
+    const answer = await findAnswer({
+        token,
+        path: `/repos/${fullName}`,
+        action: `looking up ${fullName}`,
+        missingStatuses: [HTTP_STATUS.NotFound, HTTP_STATUS.Forbidden],
+    });
+    if (answer === undefined) {
         throw new PenError({
             message: `can't find ${fullName} on GitHub, or the GitHub token can't reach it.`,
             hint: 'Check the name. A fine-grained token only reaches the repos chosen when it was made: edit it at https://github.com/settings/personal-access-tokens.',
         });
     }
-    if (!response.ok) throw unexpectedAnswerError({ response, what: `looking up ${fullName}` });
-    const body = (await response.json()) as { full_name: string; default_branch: string };
-    return { fullName: body.full_name, defaultBranch: body.default_branch };
+    return { fullName: answer.readField('full_name'), defaultBranch: answer.readField('default_branch') };
 }
 
 export async function hasBranch({ token, repo, branch }: HasBranchParams): Promise<boolean> {
-    const response = await request({ token, path: `/repos/${repo}/branches/${encodeURIComponent(branch)}` });
-    if (isTokenRefused(response)) throw tokenRefusedError(response);
-    if (response.status === HTTP_STATUS.NotFound) return false;
-    if (!response.ok) throw unexpectedAnswerError({ response, what: `looking up branch ${branch} of ${repo}` });
-    return true;
+    const answer = await findAnswer({
+        token,
+        path: `/repos/${repo}/branches/${encodeURIComponent(branch)}`,
+        action: `looking up branch ${branch} of ${repo}`,
+        missingStatuses: [HTTP_STATUS.NotFound],
+    });
+    return answer !== undefined;
 }

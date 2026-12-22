@@ -42,7 +42,7 @@ export function penPaths(name: string): PenPaths {
     };
 }
 
-export function repoName(repo: string): string {
+function repoName(repo: string): string {
     return repo.slice(repo.indexOf('/') + 1);
 }
 
@@ -151,25 +151,18 @@ export function listPenRecords(): ListPenRecordsResult {
     return { records, unreadable };
 }
 
-export function isPenNameTaken(name: string): boolean {
-    return existsSync(penPaths(name).penFolder);
+export function checkPenNameIsFree(name: string): void {
+    if (!existsSync(penPaths(name).penFolder)) return;
+    throw new PenError({
+        message: `the name ${name} is already used on this machine.`,
+        hint: `Pick another name, or run \`pen ls --all\` to see the pens here (\`pen rm ${name} --purge\` frees a name).`,
+    });
 }
 
 export function createPenRecord({ name, repo, startBranch }: CreatePenRecordParams): PenRecord {
+    checkPenNameIsFree(name);
     const paths = penPaths(name);
-    mkdirSync(pensFolder(), { recursive: true });
-    try {
-        mkdirSync(paths.penFolder);
-    } catch (error) {
-        if ((error as NodeJS.ErrnoException).code === 'EEXIST') {
-            throw new PenError({
-                message: `the name ${name} is already used on this machine.`,
-                hint: `Pick another name, or run \`pen ls --all\` to see the pens here (\`pen rm ${name} --purge\` frees a name).`,
-            });
-        }
-        throw error;
-    }
-    mkdirSync(paths.claudeFolder);
+    mkdirSync(paths.claudeFolder, { recursive: true });
     mkdirSync(paths.cloneParentFolder);
     const now = new Date().toISOString();
     const record: PenRecord = {

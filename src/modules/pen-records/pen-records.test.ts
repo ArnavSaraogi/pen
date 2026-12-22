@@ -7,11 +7,11 @@ import {
     PEN_NAME_MAX_LENGTH,
     PEN_RECORD_VERSION,
     checkPenName,
+    checkPenNameIsFree,
     cloneFolder,
     createPenRecord,
     findPenNameProblem,
     findPenRecord,
-    isPenNameTaken,
     listPenRecords,
     markPenUsed,
     penPaths,
@@ -79,8 +79,9 @@ describe('pen records', () => {
 
     it('refuses a name already used, including by a removed pen', () => {
         createPenRecord(newPen);
-        expect(isPenNameTaken('fix-login')).toBe(true);
-        expect(isPenNameTaken('other')).toBe(false);
+        expect(() => {
+            checkPenNameIsFree('other');
+        }).not.toThrow();
         expect(() => createPenRecord({ ...newPen, repo: 'ArnavSaraogi/other' })).toThrow(
             'the name fix-login is already used on this machine.',
         );

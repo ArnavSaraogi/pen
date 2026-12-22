@@ -1,3 +1,4 @@
+import { errorMessage } from '../../platform/errors/index.js';
 import { countPenUnsavedWork } from '../count-unsaved-work/index.js';
 import { hasClone, listPenRecords, type PenRecord } from '../pen-records/index.js';
 import { PenState, listPenStatuses } from '../pen-status/index.js';
@@ -8,8 +9,7 @@ async function readUnsavedWork(record: PenRecord): Promise<Pick<ListedPen, 'unsa
     try {
         return { unsavedWork: await countPenUnsavedWork(record), unsavedWorkProblem: undefined };
     } catch (error) {
-        const problem = error instanceof Error ? error.message : String(error);
-        return { unsavedWork: undefined, unsavedWorkProblem: problem };
+        return { unsavedWork: undefined, unsavedWorkProblem: errorMessage(error) };
     }
 }
 

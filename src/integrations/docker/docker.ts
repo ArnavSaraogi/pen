@@ -1,5 +1,9 @@
-import { PenError } from '../../platform/errors/index.js';
-import { Program, runProgram, type ProgramOutput } from '../../platform/run-program/index.js';
+import {
+    ProgramMissingError,
+    runProgram,
+    type ProgramOutput,
+    type RunProgramParams,
+} from '../../platform/run-program/index.js';
 import { findEnumMember } from '../../platform/enums/index.js';
 import {
     Access,
@@ -16,11 +20,15 @@ import {
     type Status,
 } from './types.js';
 
+function runDocker(params: Omit<RunProgramParams, 'program'>): Promise<ProgramOutput> {
+    return runProgram({ program: 'docker', ...params });
+}
+
 async function runDockerForCheck(args: readonly string[]): Promise<ProgramOutput | undefined> {
     try {
-        return await runProgram({ program: Program.Docker, args, isFailureAllowed: true });
+        return await runDocker({ args, isFailureAllowed: true });
     } catch (error) {
-        if (error instanceof PenError) return undefined;
+        if (error instanceof ProgramMissingError) return undefined;
         throw error;
     }
 }
@@ -54,8 +62,7 @@ export async function runHelperContainer({
     mounts,
     script,
 }: RunHelperContainerParams): Promise<string> {
-    const output = await runProgram({
-        program: Program.Docker,
+    const output = await runDocker({
         args: [
             'run',
             '--rm',
@@ -74,8 +81,7 @@ export async function runHelperContainer({
 
 export async function listContainers(labelKey: string): Promise<readonly Container[]> {
     const format = ['{{.ID}}', '{{.State}}', `{{.Label ${JSON.stringify(labelKey)}}}`].join('\t');
-    const output = await runProgram({
-        program: Program.Docker,
+    const output = await runDocker({
         args: ['ps', '--all', '--no-trunc', '--filter', `label=${labelKey}`, '--format', format],
     });
     return output.stdout
@@ -88,8 +94,7 @@ export async function listContainers(labelKey: string): Promise<readonly Contain
 }
 
 export async function findImageId(image: string): Promise<string | undefined> {
-    const output = await runProgram({
-        program: Program.Docker,
+    const output = await runDocker({
         args: ['images', '--quiet', '--no-trunc', image],
     });
     const [id = ''] = output.stdout.split('\n');
@@ -97,26 +102,25 @@ export async function findImageId(image: string): Promise<string | undefined> {
 }
 
 export async function listImageNames(repository: string): Promise<readonly string[]> {
-    const output = await runProgram({
-        program: Program.Docker,
+    const output = await runDocker({
         args: ['images', '--format', '{{.Repository}}:{{.Tag}}', repository],
     });
     return output.stdout.split('\n').filter((line) => line !== '');
 }
 
 export async function nameImage({ image, name }: NameImageParams): Promise<void> {
-    await runProgram({ program: Program.Docker, args: ['tag', image, name] });
+    await runDocker({ args: ['tag', image, name] });
 }
 
 /** Without --force, Docker refuses while a container uses the image, also a stopped one. */
 export async function deleteImageIfUnused(image: string): Promise<boolean> {
-    const output = await runProgram({ program: Program.Docker, args: ['rmi', image], isFailureAllowed: true });
+    const output = await runDocker({ args: ['rmi', image], isFailureAllowed: true });
     return output.exitCode === 0;
 }
 
 /** Docker draws its download progress only when it has the terminal. */
 export async function pullImage(image: string): Promise<void> {
-    await runProgram({ program: Program.Docker, args: ['pull', image], isInteractive: true });
+    await runDocker({ args: ['pull', image], isInteractive: true });
 }
 
 export async function runContainer({
@@ -127,8 +131,7 @@ export async function runContainer({
     mounts,
     logFile,
 }: RunContainerParams): Promise<string> {
-    const output = await runProgram({
-        program: Program.Docker,
+    const output = await runDocker({
         args: [
             'run',
             '--detach',
@@ -149,7 +152,7 @@ export async function runContainer({
 }
 
 export async function startContainer({ containerId, logFile }: StartContainerParams): Promise<void> {
-    await runProgram({ program: Program.Docker, args: ['start', containerId], logFile });
+    await runDocker({ args: ['start', containerId], logFile });
 }
 
 /** `/.` copies what is in the folder, and `--archive` keeps the files' owner and permissions. */
@@ -159,8 +162,7 @@ export async function copyFolderIntoContainer({
     folderInContainer,
     logFile,
 }: CopyFolderIntoContainerParams): Promise<void> {
-    await runProgram({
-        program: Program.Docker,
+    await runDocker({
         args: ['cp', '--archive', `${folder}/.`, `${containerId}:${folderInContainer}`],
         logFile,
     });
@@ -181,8 +183,7 @@ export function runInContainer({
     isInteractive = false,
     ...options
 }: RunInContainerParams): Promise<ProgramOutput> {
-    return runProgram({
-        program: Program.Docker,
+    return runDocker({
         args: [
             'exec',
             ...(isInteractive ? listTerminalArguments() : []),
@@ -198,9 +199,9 @@ export function runInContainer({
 }
 
 export async function stopContainer(id: string): Promise<void> {
-    await runProgram({ program: Program.Docker, args: ['stop', '--timeout', '5', id] });
+    await runDocker({ args: ['stop', '--timeout', '5', id] });
 }
 
 export async function deleteContainer(id: string): Promise<void> {
-    await runProgram({ program: Program.Docker, args: ['rm', '--force', '--volumes', id] });
+    await runDocker({ args: ['rm', '--force', '--volumes', id] });
 }

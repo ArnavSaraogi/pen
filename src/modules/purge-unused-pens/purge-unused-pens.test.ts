@@ -1,10 +1,11 @@
 import { describe, expect, it } from 'vitest';
+import { DAY_MS } from '../../platform/daily-jobs/index.js';
 import { KEEP_DAYS, isPurgeDue } from './purge-unused-pens.js';
 
 const now = new Date('2026-12-17T12:00:00Z');
 
 function daysAgo(days: number): string {
-    return new Date(now.getTime() - days * 24 * 60 * 60 * 1000).toISOString();
+    return new Date(now.getTime() - days * DAY_MS).toISOString();
 }
 
 describe('which pens are purged', () => {

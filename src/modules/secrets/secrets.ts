@@ -7,6 +7,10 @@ import { secretsFile } from '../../platform/paths/index.js';
 import { addTokenToHide } from '../../platform/hide-tokens/index.js';
 import type { Secrets } from './types.js';
 
+export const CLAUDE_TOKEN_HELP = 'Run `claude setup-token` on any machine where you use Claude, then `pen setup`.';
+export const GITHUB_TOKEN_HELP =
+    'Make a fine-grained token at https://github.com/settings/personal-access-tokens/new with read and write on Contents and Pull requests (and Workflows, if agents might edit GitHub Actions files), then run `pen setup`.';
+
 const REWRITE_HINT = 'Run `pen setup` to write it again.';
 
 export function readSecrets(): Secrets {
@@ -62,7 +66,7 @@ export function readClaudeToken(secrets: Secrets): claude.Token {
     if (token === undefined) {
         throw new PenError({
             message: `there's no ${claude.NAME} token in ${secretsFile()}.`,
-            hint: claude.TOKEN_HELP,
+            hint: CLAUDE_TOKEN_HELP,
         });
     }
     return token;

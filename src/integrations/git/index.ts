@@ -2,7 +2,6 @@ export {
     cloneRepository,
     countChangedFiles,
     countDetachedHeadCommits,
-    countStatusEntries,
     countUnpushedCommits,
     credentialEnvironment,
     findCurrentBranch,
@@ -10,7 +9,6 @@ export {
     findVersion,
     listLocalBranches,
     listWorktreeLinks,
-    repositoryUrl,
 } from './git.js';
 export type {
     CloneRepositoryParams,
