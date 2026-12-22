@@ -15,5 +15,5 @@ export {
     runGitInClone,
 } from './playground.js';
 export { readStubCalls, useStubClaude, type StubCall } from './stub-claude.js';
-export type { Terminal } from './terminal.js';
+export { PEN, openTerminal, type Terminal } from './terminal.js';
 export { makeDotfiles, runPen, runWithConfig, useRealSecrets, useTestPens, type TestPens } from './test-pens.js';

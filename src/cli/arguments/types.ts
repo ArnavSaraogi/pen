@@ -1,5 +1,10 @@
 import type { ParseArgsOptionsConfig } from 'node:util';
 
+export enum ArgumentKind {
+    CurrentPen = 'current-pen',
+    CurrentOrRemovedPen = 'current-or-removed-pen',
+}
+
 export interface CommandHelp {
     readonly usage: string;
     readonly summary: string;

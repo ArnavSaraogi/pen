@@ -3,6 +3,7 @@ import { CLAUDE } from '../../modules/claude-in-pen/index.js';
 import { ExitCode, UsageError } from '../../platform/errors/index.js';
 import { assertNever } from '../../platform/enums/index.js';
 import { printMessage, printResult } from '../terminal/index.js';
+import { ArgumentKind } from '../arguments/index.js';
 import type { Command } from './types.js';
 
 export const stopCommand: Command = {
@@ -14,7 +15,7 @@ export const stopCommand: Command = {
         `It won't stop a pen while ${CLAUDE} is working in it, unless you add --force.`,
     ],
     options: { all: { type: 'boolean' }, force: { type: 'boolean' } },
-    positionals: { min: 0, max: 1 },
+    positionals: { min: 0, max: 1, kind: ArgumentKind.CurrentPen },
     async run({ positionals, values }) {
         const [name] = positionals;
         const isAll = values.all === true;

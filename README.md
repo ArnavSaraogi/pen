@@ -38,6 +38,8 @@ cd pen
 npm install && npm run build && npm install -g --install-links=false .
 pen setup     # asks for the two tokens, and your dotfiles folder
 pen doctor    # checks everything pen needs
+
+pen completion >> ~/.zshrc    # optional: tab completion in zsh
 ```
 
 ### Commands
