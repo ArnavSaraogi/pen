@@ -10,8 +10,7 @@ import type { Dotfiles, InstallDotfilesParams } from './types.js';
 
 const DEFAULT_INSTALL = 'install.sh';
 const FOLDER_IN_PEN = `${PEN_USER.home}/dotfiles`;
-/** Like `scripts/install.sh`, but not `/bin/sh` or `~/dotfiles/install.sh`. */
-const RELATIVE_PATH = /^[\w.-]+(\/[\w.-]+)+$/;
+const PATH_INSIDE_FOLDER = /^[\w.-]+(\/[\w.-]+)+$/;
 
 export function findDotfiles(config: Config): Dotfiles | undefined {
     const path = config.dotfiles?.path;
@@ -32,10 +31,9 @@ function isExecutable(path: string): boolean {
     }
 }
 
-/** Returns nothing when `install` is a command, like `make install`. */
 function findInstallScript({ path, install }: Dotfiles): string | undefined {
     const [first = ''] = install.split(/\s+/);
-    const isScript = first === DEFAULT_INSTALL || RELATIVE_PATH.test(first) || isFile(join(path, first));
+    const isScript = first === DEFAULT_INSTALL || PATH_INSIDE_FOLDER.test(first) || isFile(join(path, first));
     return isScript ? first : undefined;
 }
 
@@ -78,7 +76,6 @@ export function checkDotfiles(dotfiles: Dotfiles): void {
     }
 }
 
-/** Copies the folder into the container, and runs the install script there. */
 export async function installDotfiles({ dotfiles, pen, logFile, signal }: InstallDotfilesParams): Promise<void> {
     await docker.copyFolderIntoContainer({
         containerId: pen.containerId,

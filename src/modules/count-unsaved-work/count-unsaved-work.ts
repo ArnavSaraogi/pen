@@ -84,7 +84,6 @@ export function describeUnsavedWork(work: UnsavedWork): string {
     return [...describeChangedFiles(work), ...work.unpushed.map(describeUnpushed)].join(', ');
 }
 
-/** Short enough for a table. */
 export function summarizeUnsavedWork(work: UnsavedWork): string {
     const [first, ...others] = work.unpushed;
     if (isWorkSaved(work)) return 'all pushed';

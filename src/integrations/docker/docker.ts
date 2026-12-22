@@ -54,7 +54,6 @@ function formatMountArgument(mount: Mount): string {
     return `type=bind,source=${mount.source},target=${mount.target}${access}`;
 }
 
-/** Runs a script in a new container, and returns what it prints. */
 export async function runHelperContainer({
     image,
     user,

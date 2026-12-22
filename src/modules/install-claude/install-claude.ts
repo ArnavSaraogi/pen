@@ -25,7 +25,6 @@ const PROGRAMS = 'bin';
 const FOLDER_IN_PEN = '/opt/pen';
 export const PROGRAMS_FOLDER_IN_PEN = `${FOLDER_IN_PEN}/${PROGRAMS}`;
 
-/** Holds versions/<version>, and bin/claude: a link to the version pens use. */
 export function installFolder(): string {
     return join(dataFolder(), 'claude-code');
 }
@@ -66,7 +65,7 @@ async function installVersion(version: string): Promise<void> {
         user: PEN_USER.name,
         labels: { [PenLabel.Helper]: claude.PROGRAM },
         mounts: [{ ...claudeMount(), isReadOnly: false }],
-        script: claude.formatInstallScript({ version, file: `${FOLDER_IN_PEN}/${VERSIONS}/${version}` }),
+        script: claude.formatInstallScript({ version, programFile: `${FOLDER_IN_PEN}/${VERSIONS}/${version}` }),
     });
     linkVersion(version);
 }
@@ -99,7 +98,6 @@ export function updateClaude(params: UpdateClaudeParams): Promise<UpdateClaudeRe
     });
 }
 
-/** Installs Claude Code when it's missing. When a daily update fails, pens keep the version they have. */
 export async function updateClaudeOnceADay({ onProgress }: UpdateClaudeOnceADayParams): Promise<void> {
     const isMissing = findInstalledClaudeVersion() === undefined;
     if (!isMissing && !isDailyJobDue(CLAUDE_UPDATE_JOB)) return;

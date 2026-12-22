@@ -4,11 +4,9 @@ export interface PenRecord {
     readonly name: string;
     readonly repo: string;
     readonly startBranch: string;
-    /** Whether the container was made and the dotfiles installed. */
     readonly isSetUp: boolean;
     readonly created: string;
     readonly lastUsed: string;
-    /** The branch the clone was on when `pen rm` deleted it. */
     readonly removedBranch?: string | undefined;
 }
 

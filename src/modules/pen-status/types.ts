@@ -1,5 +1,4 @@
 export enum PenState {
-    /** Claude is running. */
     Active = 'active',
     Idle = 'idle',
     Stopped = 'stopped',

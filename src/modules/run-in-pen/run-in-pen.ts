@@ -38,7 +38,6 @@ export function runInPen({ pen, command, ...options }: RunInPenParams): Promise<
     });
 }
 
-/** Gives the command this terminal, and returns its exit code. */
 export async function openInPen({ pen, command }: OpenInPenParams): Promise<number> {
     markPenUsed(pen.name);
     try {

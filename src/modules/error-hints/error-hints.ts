@@ -4,7 +4,6 @@ import { UsageError, type PenError } from '../../platform/errors/index.js';
 import { ProgramMissingError } from '../../platform/run-program/index.js';
 import { CLAUDE_TOKEN_HELP, GITHUB_TOKEN_HELP } from '../secrets/index.js';
 
-/** What to do about an error, for the ones that don't know pen's commands. */
 export function findErrorHint(error: PenError): string | undefined {
     if (error.hint !== undefined) return error.hint;
     if (error instanceof github.TokenRefusedError) return GITHUB_TOKEN_HELP;

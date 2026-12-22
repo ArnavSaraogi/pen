@@ -50,7 +50,6 @@ export function cloneFolder(record: Pick<PenRecord, 'name' | 'repo'>): string {
     return join(penPaths(record.name).cloneParentFolder, repoName(record.repo));
 }
 
-/** Where the clone is inside the pen's container. */
 export function workspaceFolder(record: Pick<PenRecord, 'repo'>): string {
     return `/workspaces/${repoName(record.repo)}`;
 }
@@ -118,7 +117,7 @@ function writePenRecord(record: PenRecord): void {
     writeFileAtomically({ file, text: `${JSON.stringify(record, null, 2)}\n`, mode: 0o644 });
 }
 
-/** Reads the record again first: another command may have changed the rest of it, or purged the pen. */
+/** Another command may have changed the record since the caller read it. */
 export function updatePenRecord({ name, changes }: UpdatePenRecordParams): void {
     const record = findPenRecord(name);
     if (record !== undefined) writePenRecord({ ...record, ...changes });

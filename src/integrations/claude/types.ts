@@ -11,8 +11,7 @@ export interface Token {
 
 export interface FormatInstallScriptParams {
     readonly version: string;
-    /** Where the program goes. */
-    readonly file: string;
+    readonly programFile: string;
 }
 
 export enum ChatMode {

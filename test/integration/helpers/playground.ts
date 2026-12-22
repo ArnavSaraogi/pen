@@ -27,7 +27,6 @@ export function runGitInClone({ name, args }: { name: string; args: readonly str
     }).trim();
 }
 
-/** A pen's record and clone, with no container yet. */
 export async function clonePlayground({ name, branch }: { name: string; branch: string }): Promise<PenRecord> {
     const record = createPenRecord({ name, repo: PLAYGROUND, startBranch: branch });
     const token = readGitHubToken(readSecrets());

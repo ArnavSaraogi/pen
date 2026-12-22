@@ -27,7 +27,6 @@ export function runPen(...args: string[]): SpawnSyncReturns<string> {
     return spawnSync('node', [PEN, ...args], { encoding: 'utf8' });
 }
 
-/** Runs with these settings, then goes back to none. */
 export async function runWithConfig({ config, run }: { config: Config; run: () => Promise<void> }): Promise<void> {
     mkdirSync(dirname(configFile()), { recursive: true });
     writeFileSync(configFile(), JSON.stringify(config));
@@ -53,7 +52,6 @@ export interface TestPens {
     createPen(name: string): Promise<Terminal>;
 }
 
-/** Gives a test file the real tokens and the stub Claude, and deletes its containers and terminals at the end. */
 export function useTestPens(): TestPens {
     const suffix = Math.random().toString(36).slice(2, 7);
     const names: string[] = [];

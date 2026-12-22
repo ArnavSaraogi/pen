@@ -6,9 +6,7 @@ export interface TokenAccount {
 export interface FindAnswerParams {
     readonly token: string;
     readonly path: string;
-    /** For errors: "GitHub answered HTTP 500 when <action>." */
     readonly action: string;
-    /** What GitHub answers when there's nothing there. */
     readonly missingStatuses: readonly number[];
 }
 

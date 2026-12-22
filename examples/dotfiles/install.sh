@@ -26,8 +26,8 @@ link claude/CLAUDE.md "$claude_dir/CLAUDE.md"
 link claude/skills "$claude_dir/skills"
 link claude/agents "$claude_dir/agents"
 
-# Claude writes to settings.json (/model, for one), so don't link it: copy a
-# starting file, and only when there's none yet.
+# Claude writes to settings.json itself, when you use /model for example. With a
+# link, those changes would end up in your dotfiles.
 if [ -f "$here/claude/settings.json" ] && [ ! -e "$claude_dir/settings.json" ]; then
   cp "$here/claude/settings.json" "$claude_dir/settings.json"
 fi

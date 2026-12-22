@@ -15,8 +15,6 @@ export interface StopAllPensParams {
 
 export interface StopAllPensResult {
     readonly stopped: readonly string[];
-    /** Left running, since Claude is working in them. */
     readonly working: readonly string[];
-    /** Left alone, since another pen command is changing them. */
     readonly busy: readonly string[];
 }

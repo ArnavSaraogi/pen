@@ -16,7 +16,6 @@ export class PenBusyError extends PenError {
     }
 }
 
-/** Keeps other pen commands from changing the pen in the meantime. */
 export function runWithPenLock<Result>({ name, run }: RunWithPenLockParams<Result>): Promise<Result> {
     return runWithLock({
         name: penPaths(name).penFolder,

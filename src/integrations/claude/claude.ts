@@ -84,11 +84,11 @@ export async function readLatestVersion(): Promise<string> {
 }
 
 /** The official installer puts a link to the program in ~/.local/bin. */
-export function formatInstallScript({ version, file }: FormatInstallScriptParams): string {
+export function formatInstallScript({ version, programFile }: FormatInstallScriptParams): string {
     return `
 curl -fsSL https://claude.ai/install.sh | bash -s -- ${version}
-cp -L "$HOME/.local/bin/${PROGRAM}" "${file}.new"
-mv "${file}.new" "${file}"
+cp -L "$HOME/.local/bin/${PROGRAM}" "${programFile}.new"
+mv "${programFile}.new" "${programFile}"
 `;
 }
 

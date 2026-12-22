@@ -1,6 +1,5 @@
 export const HELPER_ALREADY_RUNNING = 75;
 
-/** Keeps track of the one Claude that runs in a pen. */
 const HELPER_SCRIPT = `
 set -u
 record=\${PEN_HELPER_RECORD:-/tmp/pen/agent}
@@ -11,13 +10,16 @@ starttime() {
   sed 's/^.*) //' "/proc/$1/stat" 2>/dev/null | cut -d' ' -f20
 }
 
-# A process that has exited but not been reaped yet (a zombie) counts as stopped.
+is_exited_state() {
+  case "$1" in Z*|X*) return 0 ;; *) return 1 ;; esac
+}
+
 running() {
   [ -r "$record" ] || return 1
   read -r pid start < "$record" || return 1
   [ -n "$pid" ] && [ -n "$start" ] || return 1
   stat=$(sed 's/^.*) //' "/proc/$pid/stat" 2>/dev/null) || return 1
-  case "$stat" in Z*|X*) return 1 ;; esac
+  is_exited_state "$stat" && return 1
   [ "$(echo "$stat" | cut -d' ' -f20)" = "$start" ]
 }
 

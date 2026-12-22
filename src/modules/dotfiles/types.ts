@@ -2,7 +2,6 @@ import type { RunningPen } from '../run-in-pen/index.js';
 
 export interface Dotfiles {
     readonly path: string;
-    /** A script in the folder, or a command to run there. */
     readonly install: string;
 }
 

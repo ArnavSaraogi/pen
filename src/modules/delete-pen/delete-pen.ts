@@ -23,7 +23,6 @@ async function deleteFolder({ name, folder }: { name: string; folder: string }):
     }
 }
 
-/** The record and the chats stay, for `pen resume`. */
 export async function deleteContainerAndClone(name: string): Promise<void> {
     await deletePenContainer(name);
     await deleteFolder({ name, folder: penPaths(name).cloneParentFolder });

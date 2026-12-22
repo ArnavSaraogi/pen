@@ -25,7 +25,6 @@ function findFreeLock(name: string): Promise<Server | undefined> {
     });
 }
 
-/** One process at a time runs with the lock of this name. */
 export async function runWithLock<Result>({
     name,
     waitMs,

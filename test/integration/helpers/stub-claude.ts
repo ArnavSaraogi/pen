@@ -57,7 +57,6 @@ export interface StubCall {
     readonly env: Record<string, string>;
 }
 
-/** The stub writes down each time it runs, in the pen's Claude folder. */
 export function readStubCalls(name: string): StubCall[] {
     const file = join(penPaths(name).claudeFolder, 'stub-calls.jsonl');
     if (!existsSync(file)) return [];

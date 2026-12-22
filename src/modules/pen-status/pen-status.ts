@@ -29,7 +29,6 @@ export async function readPenStatus(record: PenRecord): Promise<PenStatus> {
     return readStatus({ record, container: await findPenContainer(record.name) });
 }
 
-/** In the order of the records. */
 export async function listPenStatuses(records: readonly PenRecord[]): Promise<readonly PenStatus[]> {
     const containers = await listPenContainers();
     return Promise.all(records.map((record) => readStatus({ record, container: containers.get(record.name) })));

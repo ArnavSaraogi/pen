@@ -33,7 +33,6 @@ async function checkRunningLimit({ config, name }: CheckRunningLimitParams): Pro
     });
 }
 
-/** The branch a removed pen was on, or the one it started from. */
 async function determineBranch({ token, record }: DetermineBranchParams): Promise<DetermineBranchResult> {
     const wanted = record.removedBranch;
     if (wanted === undefined || wanted === record.startBranch) return { branch: record.startBranch };
@@ -53,7 +52,6 @@ async function cloneForPen({ token, record, onProgress }: CloneForPenParams): Pr
     writeLogEntry(`cloned ${repo} (${branch}) for pen ${name}`);
 }
 
-/** Gives the pen what it's missing: a clone, Claude Code and a running container. */
 export async function preparePen({ record, signal, onProgress }: PreparePenParams): Promise<RunningPen> {
     checkMachine();
     const secrets = readSecrets();

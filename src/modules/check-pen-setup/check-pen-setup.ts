@@ -46,7 +46,6 @@ function failureResult(problem: ProblemParams): CheckResult {
     return { status: CheckStatus.Failure, ...problem };
 }
 
-/** Reports an error as a failed check. */
 async function runCheck(check: SetupCheck): Promise<readonly CheckResult[]> {
     try {
         return await check();

@@ -44,7 +44,6 @@ export async function downloadBaseImageIfMissing({ onProgress }: DownloadBaseIma
     await docker.pullImage(BASE_IMAGE);
 }
 
-/** The ones a container still uses stay until a later update. */
 export async function deleteUnusedOldImages(): Promise<void> {
     for (const name of await docker.listImageNames(OLD_IMAGES)) {
         if (await docker.deleteImageIfUnused(name)) writeLogEntry(`deleted the old base image ${name}`);
