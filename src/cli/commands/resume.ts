@@ -12,7 +12,7 @@ export const resumeCommand: Command = {
     options: { pick: { type: 'boolean' } },
     positionals: { min: 1, max: 1 },
     async run({ positionals, values }) {
-        const started = await resumePen({ name: positionals[0] ?? '', onProgress: printProgress });
-        return openClaudeInTerminal({ started, chatMode: values.pick === true ? ChatMode.Pick : ChatMode.Continue });
+        const pen = await resumePen({ name: positionals[0] ?? '', onProgress: printProgress });
+        return openClaudeInTerminal({ pen, chatMode: values.pick === true ? ChatMode.Pick : ChatMode.Continue });
     },
 };

@@ -1,96 +1,64 @@
-import * as git from '../../integrations/git/index.js';
 import * as github from '../../integrations/github/index.js';
 import { PenError } from '../../platform/errors/index.js';
 import { writeLogEntry } from '../../platform/log/index.js';
-import { checkMachine } from '../base-image/index.js';
-import { readConfig } from '../config/index.js';
-import { PenDataPart, deletePenData } from '../delete-pen-data/index.js';
-import { checkDotfiles, findDotfiles } from '../dotfiles/index.js';
-import { checkPenName, cloneFolder, createPenRecord, isPenNameTaken, penPaths } from '../pen-records/index.js';
+import { deleteWholePen } from '../delete-pen/index.js';
 import { runWithPenLock } from '../pen-lock/index.js';
-import { updateClaudeOnceADay } from '../install-claude/index.js';
-import { checkPenRunningLimit } from '../check-pen-running-limit/index.js';
-import { readClaudeToken, readGitHubToken, readSecrets } from '../secrets/index.js';
-import { startPenContainer } from '../start-pen-container/index.js';
-import { CreatePenOutcome, CreatePenStep, type CreatePenParams, type CreatePenResult } from './types.js';
+import { checkPenName, createPenRecord, isPenNameTaken, type PenRecord } from '../pen-records/index.js';
+import { preparePen } from '../prepare-pen/index.js';
+import { readGitHubToken, readSecrets } from '../secrets/index.js';
+import { CreatePenOutcome, type CreatePenParams, type CreatePenResult } from './types.js';
 
-class InterruptedError extends Error {}
+async function createRecord({ repo, name, fromBranch }: CreatePenParams): Promise<PenRecord> {
+    const token = readGitHubToken(readSecrets());
+    const { fullName, defaultBranch } = await github.readRepository({ token, repo });
+    if (fromBranch !== undefined && !(await github.hasBranch({ token, repo: fullName, branch: fromBranch }))) {
+        throw new PenError({
+            message: `${fullName} has no branch ${fromBranch} on GitHub.`,
+            hint: 'Check the branch name, or leave out --from to start from the default branch.',
+        });
+    }
+    return createPenRecord({ name, repo: fullName, startBranch: fromBranch ?? defaultBranch });
+}
 
-const FAILED_CREATE_PARTS = [PenDataPart.Container, PenDataPart.Clone, PenDataPart.PenFolder];
+/** The start log stays, for errors that point to it. */
+async function deleteFailedPen({ name, error }: { name: string; error: unknown }): Promise<void> {
+    const reason = error instanceof Error ? error.message : String(error);
+    writeLogEntry(`pen new for ${name} failed: ${reason}`);
+    try {
+        await deleteWholePen({ name, isStartLogKept: true });
+    } catch (deleteError) {
+        const deleteReason = deleteError instanceof Error ? deleteError.message : String(deleteError);
+        throw new PenError({
+            message: reason,
+            hint: `Deleting the unfinished pen failed too: ${deleteReason}\nDelete it with \`pen rm ${name} --force --purge\`.`,
+        });
+    }
+}
 
-async function createPenWithLock({
-    repo,
-    name,
-    fromBranch,
-    signal,
-    onProgress,
-}: CreatePenParams): Promise<CreatePenResult> {
+async function createPenWithLock(params: CreatePenParams): Promise<CreatePenResult> {
+    const { name, signal, onProgress } = params;
     if (isPenNameTaken(name)) {
         throw new PenError({
             message: `the name ${name} is already used on this machine.`,
             hint: `Pick another name, or run \`pen ls --all\` to see the pens here (\`pen rm ${name} --purge\` frees a name).`,
         });
     }
-    const secrets = readSecrets();
-    const token = readGitHubToken(secrets);
-    readClaudeToken(secrets);
-    const config = readConfig();
-    const dotfiles = findDotfiles(config);
-    if (dotfiles !== undefined) checkDotfiles(dotfiles);
-    const repository = await github.readRepository({ token, repo });
-    const branch = fromBranch ?? repository.defaultBranch;
-    if (
-        fromBranch !== undefined &&
-        !(await github.hasBranch({ token, repo: repository.fullName, branch: fromBranch }))
-    ) {
-        throw new PenError({
-            message: `${repository.fullName} has no branch ${fromBranch} on GitHub.`,
-            hint: 'Check the branch name, or leave out --from to start from the default branch.',
-        });
-    }
-    await checkPenRunningLimit({ config, name });
-
-    const record = createPenRecord({ name, repo: repository.fullName, startBranch: branch });
-    const stopIfInterrupted = (): void => {
-        if (signal.aborted) throw new InterruptedError();
-    };
+    const record = await createRecord(params);
     try {
-        onProgress({ step: CreatePenStep.Cloning, repo: repository.fullName, branch });
-        await git.cloneRepository({ token, repo: repository.fullName, branch, folder: cloneFolder(record) });
-        stopIfInterrupted();
-        await updateClaudeOnceADay({ onProgress });
-        stopIfInterrupted();
-        const started = await startPenContainer({ record, config, secrets, signal, onProgress });
-        stopIfInterrupted();
-        writeLogEntry(`created pen ${name} from ${repository.fullName} (${branch})`);
-        return { outcome: CreatePenOutcome.Created, started };
+        const pen = await preparePen({ record, signal, onProgress });
+        writeLogEntry(`created pen ${name} from ${record.repo} (${record.startBranch})`);
+        return { outcome: CreatePenOutcome.Created, pen };
     } catch (error) {
         if (signal.aborted) {
             writeLogEntry(`pen new for ${name} was interrupted`);
             return { outcome: CreatePenOutcome.Interrupted };
         }
-        let cleanupProblem = '';
-        try {
-            await deletePenData({ name, parts: FAILED_CREATE_PARTS });
-        } catch (cleanupError) {
-            const reason = cleanupError instanceof Error ? cleanupError.message : String(cleanupError);
-            cleanupProblem = ` Cleaning up failed too (${reason}): delete what's left with \`pen rm ${name} --force --purge\`.`;
-        }
-        const reason = error instanceof Error ? error.message : String(error);
-        writeLogEntry(`pen new for ${name} failed, deleted what it made: ${reason}`);
-        if (error instanceof PenError) {
-            const { startLogFile } = penPaths(name);
-            const hint = error.hint?.includes(startLogFile)
-                ? error.hint
-                : [error.hint, `The start log is ${startLogFile}`].filter((line) => line !== undefined).join('\n');
-            throw new PenError({ message: error.message, hint: hint + cleanupProblem });
-        }
+        await deleteFailedPen({ name, error });
         throw error;
     }
 }
 
 export async function createPen(params: CreatePenParams): Promise<CreatePenResult> {
     checkPenName(params.name);
-    checkMachine();
     return runWithPenLock({ name: params.name, run: () => createPenWithLock(params) });
 }

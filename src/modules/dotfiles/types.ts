@@ -1,4 +1,4 @@
-import type { PenTarget } from '../run-in-pen/index.js';
+import type { RunningPen } from '../run-in-pen/index.js';
 
 export interface Dotfiles {
     readonly path: string;
@@ -8,7 +8,7 @@ export interface Dotfiles {
 
 export interface InstallDotfilesParams {
     readonly dotfiles: Dotfiles;
-    readonly target: PenTarget;
+    readonly pen: RunningPen;
     readonly logFile: string;
     readonly signal?: AbortSignal | undefined;
 }

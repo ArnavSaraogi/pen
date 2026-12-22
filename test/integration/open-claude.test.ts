@@ -11,12 +11,13 @@ import {
 import { PEN_USER } from '../../src/modules/base-image/index.js';
 import { cloneFolder } from '../../src/modules/pen-records/index.js';
 import { readSecrets } from '../../src/modules/secrets/index.js';
-import { startPenContainer, type StartedContainer } from '../../src/modules/start-pen-container/index.js';
+import type { RunningPen } from '../../src/modules/run-in-pen/index.js';
+import { startPenContainer } from '../../src/modules/start-pen-container/index.js';
 import { PLAYGROUND, PLAYGROUND_WORKSPACE, clonePlayground, readStubCalls, useTestPens } from './helpers/index.js';
 
 const pens = useTestPens();
 const name = pens.nameFor('open');
-let started: StartedContainer;
+let started: RunningPen;
 
 beforeAll(async () => {
     const record = await clonePlayground({ name, branch: 'simple' });
@@ -31,7 +32,7 @@ beforeAll(async () => {
 async function open(chatMode: ChatMode): Promise<{ exitCode: number; steps: OpenClaudeStep[] }> {
     const steps: OpenClaudeStep[] = [];
     const exitCode = await openClaude({
-        started,
+        pen: started,
         chatMode,
         signal: new AbortController().signal,
         onProgress: ({ step }) => steps.push(step),

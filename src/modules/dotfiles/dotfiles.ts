@@ -79,16 +79,16 @@ export function checkDotfiles(dotfiles: Dotfiles): void {
 }
 
 /** Copies the folder into the container, and runs the install script there. */
-export async function installDotfiles({ dotfiles, target, logFile, signal }: InstallDotfilesParams): Promise<void> {
+export async function installDotfiles({ dotfiles, pen, logFile, signal }: InstallDotfilesParams): Promise<void> {
     await docker.copyFolderIntoContainer({
-        containerId: target.containerId,
+        containerId: pen.containerId,
         folder: dotfiles.path,
         folderInContainer: FOLDER_IN_PEN,
         logFile,
     });
     signal?.throwIfAborted();
     await runInPen({
-        target,
+        pen,
         command: ['sh', '-c', `cd ${FOLDER_IN_PEN} && ${formatInstallCommand(dotfiles)}`],
         logFile,
     });

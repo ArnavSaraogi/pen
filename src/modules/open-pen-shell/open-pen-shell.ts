@@ -1,12 +1,8 @@
 import { PenError } from '../../platform/errors/index.js';
-import { readConfig } from '../config/index.js';
 import { runWithPenLock } from '../pen-lock/index.js';
-import { markPenUsed, readPenRecord } from '../pen-records/index.js';
-import { PenState, readPenStatus } from '../pen-status/index.js';
-import { updateClaudeOnceADay } from '../install-claude/index.js';
-import { runInPen } from '../run-in-pen/index.js';
-import { readSecrets } from '../secrets/index.js';
-import { startPenContainer } from '../start-pen-container/index.js';
+import { hasClone, readPenRecord } from '../pen-records/index.js';
+import { preparePen } from '../prepare-pen/index.js';
+import { openInPen, type RunningPen } from '../run-in-pen/index.js';
 import type { OpenPenShellParams } from './types.js';
 
 const SHELL_SCRIPT = [
@@ -16,34 +12,18 @@ const SHELL_SCRIPT = [
     'exec "$shell"',
 ].join('\n');
 
-export async function openPenShell({ name, onProgress }: OpenPenShellParams): Promise<number> {
-    const started = await runWithPenLock({
-        name,
-        run: async () => {
-            const record = readPenRecord(name);
-            const { state } = await readPenStatus(record);
-            if (state === PenState.Removed) {
-                throw new PenError({
-                    message: `${name} is removed.`,
-                    hint: `Run \`pen resume ${name}\` to bring it back.`,
-                });
-            }
-            const secrets = readSecrets();
-            if (state === PenState.Stopped) await updateClaudeOnceADay({ onProgress });
-            return startPenContainer({ record, config: readConfig(), secrets, onProgress });
-        },
-    });
-
-    markPenUsed(name);
-    try {
-        const output = await runInPen({
-            target: started,
-            command: ['sh', '-c', SHELL_SCRIPT],
-            isInteractive: true,
-            isFailureAllowed: true,
+function preparePenWithLock({ name, onProgress }: OpenPenShellParams): Promise<RunningPen> {
+    const record = readPenRecord(name);
+    if (!hasClone(record)) {
+        throw new PenError({
+            message: `${name} is removed.`,
+            hint: `Run \`pen resume ${name}\` to bring it back.`,
         });
-        return output.exitCode;
-    } finally {
-        markPenUsed(name);
     }
+    return preparePen({ record, onProgress });
+}
+
+export async function openPenShell(params: OpenPenShellParams): Promise<number> {
+    const pen = await runWithPenLock({ name: params.name, run: () => preparePenWithLock(params) });
+    return openInPen({ pen, command: ['sh', '-c', SHELL_SCRIPT] });
 }

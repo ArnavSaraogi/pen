@@ -5,36 +5,40 @@ import { writeLogEntry } from '../../platform/log/index.js';
 import { stopClaude } from '../claude-in-pen/index.js';
 import { PenBusyError, runWithPenLock } from '../pen-lock/index.js';
 import { listPenRecords, readPenRecord } from '../pen-records/index.js';
-import { PenState, readPenStatus } from '../pen-status/index.js';
+import { PenState, readPenStatus, type PenStatus } from '../pen-status/index.js';
 import { StopPenOutcome, type StopAllPensParams, type StopAllPensResult, type StopPenParams } from './types.js';
 
 export class ClaudeWorkingError extends PenError {
     constructor(names: readonly string[]) {
         super({
             message: `${claude.NAME} is working in ${names.join(', ')}.`,
-            hint: `Let ${claude.NAME} finish, or add --force to stop it anyway.`,
+            hint: `Let ${claude.NAME} finish, or add --force.`,
         });
         this.name = 'ClaudeWorkingError';
     }
 }
 
-async function stopContainer({ name, isForced }: StopPenParams): Promise<StopPenOutcome> {
-    const { state, runningContainerId } = await readPenStatus(readPenRecord(name));
-    if (runningContainerId === undefined) {
-        return state === PenState.Removed ? StopPenOutcome.Removed : StopPenOutcome.AlreadyStopped;
-    }
-    const isWorking = state === PenState.Active;
-    if (isWorking) {
-        if (!isForced) throw new ClaudeWorkingError([name]);
-        await stopClaude(runningContainerId);
-    }
+/** `docker stop` alone would kill Claude without a warning. */
+export async function stopPenContainer({ state, runningContainerId }: PenStatus): Promise<void> {
+    if (runningContainerId === undefined) return;
+    if (state === PenState.Active) await stopClaude(runningContainerId);
     await docker.stopContainer(runningContainerId);
+}
+
+async function stopPenWithLock({ name, isForced }: StopPenParams): Promise<StopPenOutcome> {
+    const status = await readPenStatus(readPenRecord(name));
+    if (status.runningContainerId === undefined) {
+        return status.state === PenState.Removed ? StopPenOutcome.Removed : StopPenOutcome.AlreadyStopped;
+    }
+    const isWorking = status.state === PenState.Active;
+    if (isWorking && !isForced) throw new ClaudeWorkingError([name]);
+    await stopPenContainer(status);
     writeLogEntry(`stopped pen ${name}${isWorking ? ` (${claude.NAME} was working, --force)` : ''}`);
     return StopPenOutcome.Stopped;
 }
 
 export function stopPen(params: StopPenParams): Promise<StopPenOutcome> {
-    return runWithPenLock({ name: params.name, run: () => stopContainer(params) });
+    return runWithPenLock({ name: params.name, run: () => stopPenWithLock(params) });
 }
 
 export async function stopAllPens({ isForced }: StopAllPensParams): Promise<StopAllPensResult> {

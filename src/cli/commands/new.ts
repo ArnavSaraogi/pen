@@ -41,7 +41,7 @@ export const newCommand: Command = {
                 );
                 return ExitCode.Interrupted;
             case CreatePenOutcome.Created:
-                return openClaudeInTerminal({ started: result.started, chatMode: ChatMode.New });
+                return openClaudeInTerminal({ pen: result.pen, chatMode: ChatMode.New });
             default:
                 return assertNever(result);
         }

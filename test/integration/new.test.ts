@@ -106,6 +106,7 @@ describe('pen new', () => {
                 const result = runPen('new', PLAYGROUND, other, '--from', 'simple');
                 expect(result.status).toBe(1);
                 expect(result.stderr).toContain("dotfiles: /no/such/dotfiles doesn't exist.");
+                expect(result.stderr).not.toContain(penPaths(other).startLogFile);
                 expect(existsSync(penPaths(other).penFolder)).toBe(false);
                 return Promise.resolve();
             },
