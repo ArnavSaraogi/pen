@@ -97,6 +97,20 @@ describe('pen new', () => {
         expect(result.stderr).toContain("can't find");
         expect(existsSync(penPaths(missing).penFolder)).toBe(false);
     });
+
+    it('refuses dotfiles that are missing, before making anything', async () => {
+        const other = pens.nameFor('nodot');
+        await runWithConfig({
+            config: { dotfiles: { path: '/no/such/dotfiles' } },
+            run: () => {
+                const result = runPen('new', PLAYGROUND, other, '--from', 'simple');
+                expect(result.status).toBe(1);
+                expect(result.stderr).toContain("dotfiles: /no/such/dotfiles doesn't exist.");
+                expect(existsSync(penPaths(other).penFolder)).toBe(false);
+                return Promise.resolve();
+            },
+        });
+    });
 });
 
 describe('pen new when a step fails', () => {

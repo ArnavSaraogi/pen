@@ -22,7 +22,7 @@ export interface SetupFiles {
     readonly secrets: Secrets | undefined;
 }
 
-export type SetupCheck = (files: SetupFiles) => Promise<readonly CheckResult[]>;
+export type SetupCheck = (files: SetupFiles) => Promise<readonly CheckResult[]> | readonly CheckResult[];
 
 export interface IsVersionAtLeastParams {
     readonly version: string;

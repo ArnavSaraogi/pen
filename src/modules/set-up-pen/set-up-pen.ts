@@ -1,11 +1,9 @@
-import { statSync } from 'node:fs';
-import { isAbsolute } from 'node:path';
 import * as claude from '../../integrations/claude/index.js';
 import * as github from '../../integrations/github/index.js';
 import { assertNever } from '../../platform/enums/index.js';
 import { writeLogEntry } from '../../platform/log/index.js';
-import { expandHome } from '../../platform/paths/index.js';
 import { readConfig, writeConfig } from '../config/index.js';
+import { findDotfilesFolderProblem } from '../dotfiles/index.js';
 import { readSecrets, writeSecrets } from '../secrets/index.js';
 import {
     AnswerKind,
@@ -51,13 +49,8 @@ export function checkGitHubTokenAnswer({
 export function checkDotfilesAnswer(text: string): CheckedAnswer<DotfilesAnswer> {
     if (text === '') return { answer: { kind: AnswerKind.Keep } };
     if (text === REMOVE_DOTFILES_ANSWER) return { answer: { kind: AnswerKind.Remove } };
-    const path = expandHome(text);
-    if (!isAbsolute(path)) return { problem: 'Give the full path, or one starting with ~/.' };
-    try {
-        if (!statSync(path).isDirectory()) return { problem: `${text} isn't a folder.` };
-    } catch {
-        return { problem: `${text} doesn't exist.` };
-    }
+    const problem = findDotfilesFolderProblem(text);
+    if (problem !== undefined) return { problem };
     return { answer: { kind: AnswerKind.Replace, path: text } };
 }
 

@@ -15,8 +15,3 @@ export enum DotfilesSetting {
     Path = 'path',
     Install = 'install',
 }
-
-export interface Dotfiles {
-    readonly path: string;
-    readonly install: string;
-}

@@ -1,4 +1,4 @@
-export { formatDotfilesInstallCommand, startPenContainer } from './start-pen-container.js';
+export { startPenContainer } from './start-pen-container.js';
 export {
     StartPenContainerStep,
     type StartPenContainerParams,

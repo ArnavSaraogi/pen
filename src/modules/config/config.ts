@@ -3,9 +3,7 @@ import { findEnumMember, assertNever } from '../../platform/enums/index.js';
 import { PenError } from '../../platform/errors/index.js';
 import { findJsonFile, isJsonObject, writeFileAtomically } from '../../platform/json-file/index.js';
 import { configFile, expandHome } from '../../platform/paths/index.js';
-import { ConfigSetting, DotfilesSetting, type Config, type Dotfiles } from './types.js';
-
-export const DEFAULT_DOTFILES_INSTALL = 'install.sh';
+import { ConfigSetting, DotfilesSetting, type Config } from './types.js';
 
 function settingError(message: string): PenError {
     return new PenError({
@@ -77,10 +75,4 @@ export function readConfig(): Config {
 
 export function writeConfig(config: Config): void {
     writeFileAtomically({ file: configFile(), text: `${JSON.stringify(config, null, 2)}\n`, mode: 0o644 });
-}
-
-export function findDotfiles(config: Config): Dotfiles | undefined {
-    const path = config.dotfiles?.path;
-    if (path === undefined) return undefined;
-    return { path: expandHome(path), install: config.dotfiles?.install ?? DEFAULT_DOTFILES_INSTALL };
 }
