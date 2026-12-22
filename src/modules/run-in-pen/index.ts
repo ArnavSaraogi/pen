@@ -1,2 +1,2 @@
-export { determinePenEnvironment, runInPen } from './run-in-pen.js';
-export type { DeterminePenEnvironmentParams, PenTarget, RunInPenParams } from './types.js';
+export { determinePenEnvironment, openInPen, runInPen } from './run-in-pen.js';
+export type { DeterminePenEnvironmentParams, OpenInPenParams, RunInPenParams, RunningPen } from './types.js';

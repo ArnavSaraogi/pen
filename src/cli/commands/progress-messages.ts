@@ -1,21 +1,19 @@
 import { BaseImageStep } from '../../modules/base-image/index.js';
-import { CreatePenStep, type CreatePenProgress } from '../../modules/create-pen/index.js';
 import { CLAUDE, CLAUDE_PRODUCT, OpenClaudeStep, type OpenClaudeProgress } from '../../modules/claude-in-pen/index.js';
 import { InstallClaudeStep } from '../../modules/install-claude/index.js';
-import { ResumePenStep, type ResumePenProgress } from '../../modules/resume-pen/index.js';
+import { PreparePenStep, type PreparePenProgress } from '../../modules/prepare-pen/index.js';
 import { StartPenContainerStep } from '../../modules/start-pen-container/index.js';
 import { assertNever } from '../../platform/enums/index.js';
 import { printMessage } from '../terminal/index.js';
 
-export type Progress = CreatePenProgress | ResumePenProgress | OpenClaudeProgress;
+export type Progress = PreparePenProgress | OpenClaudeProgress;
 
 export function printProgress(progress: Progress): void {
     switch (progress.step) {
-        case CreatePenStep.Cloning:
-        case ResumePenStep.Cloning:
+        case PreparePenStep.Cloning:
             printMessage(`cloning ${progress.repo} (${progress.branch})`);
             return;
-        case ResumePenStep.BranchGone:
+        case PreparePenStep.BranchGone:
             printMessage(`${progress.branch} is gone from GitHub; starting from ${progress.startBranch}`);
             return;
         case InstallClaudeStep.Installing:

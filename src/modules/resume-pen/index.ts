@@ -1,8 +1,2 @@
-export { determineBranchToResume, resumePen } from './resume-pen.js';
-export {
-    ResumePenStep,
-    type BranchToResume,
-    type DetermineBranchToResumeParams,
-    type ResumePenParams,
-    type ResumePenProgress,
-} from './types.js';
+export { resumePen } from './resume-pen.js';
+export type { ResumePenParams } from './types.js';

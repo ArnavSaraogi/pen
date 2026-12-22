@@ -152,9 +152,11 @@ describe('pen resume', () => {
         await runWithConfig({
             config: { maxRunning: 1 },
             run: async () => {
-                const result = runPen('resume', name);
-                expect(result.status).toBe(1);
-                expect(result.stderr).toMatch(/running, the most maxRunning in config.json allows\./);
+                for (const command of ['resume', 'shell']) {
+                    const result = runPen(command, name);
+                    expect(result.status).toBe(1);
+                    expect(result.stderr).toMatch(/running, the most maxRunning in config.json allows\./);
+                }
                 expect((await findPenContainer(name))?.state).toBe(docker.ContainerState.Exited);
             },
         });

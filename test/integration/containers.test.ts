@@ -6,9 +6,9 @@ import { BASE_IMAGE, PEN_USER } from '../../src/modules/base-image/index.js';
 import type { Config } from '../../src/modules/config/index.js';
 import { installFolder } from '../../src/modules/install-claude/index.js';
 import { cloneFolder, findPenRecord, penPaths, type PenRecord } from '../../src/modules/pen-records/index.js';
-import { runInPen } from '../../src/modules/run-in-pen/index.js';
+import { runInPen, type RunningPen } from '../../src/modules/run-in-pen/index.js';
 import { readSecrets } from '../../src/modules/secrets/index.js';
-import { startPenContainer, type StartedContainer } from '../../src/modules/start-pen-container/index.js';
+import { startPenContainer } from '../../src/modules/start-pen-container/index.js';
 import {
     PLAYGROUND_WORKSPACE,
     clonePlayground,
@@ -21,12 +21,12 @@ import {
 
 const pens = useTestPens();
 
-function start({ record, config }: { record: PenRecord; config: Config }): Promise<StartedContainer> {
+function start({ record, config }: { record: PenRecord; config: Config }): Promise<RunningPen> {
     return startPenContainer({ record, config, secrets: readSecrets(), onProgress: () => undefined });
 }
 
-async function runScript({ started, script }: { started: StartedContainer; script: string }): Promise<string> {
-    const output = await runInPen({ target: started, command: ['sh', '-c', script] });
+async function runScript({ started, script }: { started: RunningPen; script: string }): Promise<string> {
+    const output = await runInPen({ pen: started, command: ['sh', '-c', script] });
     return output.stdout.trim();
 }
 
@@ -37,7 +37,7 @@ function tokenValues(): string[] {
 describe('a pen with dotfiles', () => {
     const name = pens.nameFor('start');
     let record: PenRecord;
-    let started: StartedContainer;
+    let started: RunningPen;
     let dotfiles: string;
 
     it('starts from the base image, with the dotfiles installed and marks the pen as set up', async () => {

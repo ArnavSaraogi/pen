@@ -15,8 +15,8 @@ import {
 } from '../pen-containers/index.js';
 import { cloneFolder, penPaths, updatePenRecord, workspaceFolder, type PenRecord } from '../pen-records/index.js';
 import { claudeMount } from '../install-claude/index.js';
-import { determinePenEnvironment } from '../run-in-pen/index.js';
-import { StartPenContainerStep, type StartPenContainerParams, type StartedContainer } from './types.js';
+import { determinePenEnvironment, type RunningPen } from '../run-in-pen/index.js';
+import { StartPenContainerStep, type StartPenContainerParams } from './types.js';
 
 function listPenMounts(record: PenRecord): readonly docker.Mount[] {
     return [
@@ -58,17 +58,17 @@ export async function startPenContainer({
     secrets,
     signal,
     onProgress,
-}: StartPenContainerParams): Promise<StartedContainer> {
+}: StartPenContainerParams): Promise<RunningPen> {
     const { name } = record;
     const dotfiles = findDotfiles(config);
-    const inPen = {
+    const pen = {
         name,
         workspaceFolder: workspaceFolder(record),
         environment: await determinePenEnvironment({ secrets, hasDotfiles: dotfiles !== undefined }),
     };
     const container = await findPenContainer(name);
     const isSetUp = container !== undefined && record.isSetUp;
-    if (isSetUp && isContainerRunning(container)) return { ...inPen, containerId: container.id };
+    if (isSetUp && isContainerRunning(container)) return { ...pen, containerId: container.id };
 
     if (!isSetUp && dotfiles !== undefined) checkDotfiles(dotfiles);
     const { startLogFile: logFile } = penPaths(name);
@@ -82,18 +82,18 @@ export async function startPenContainer({
         if (isSetUp) {
             await docker.startContainer({ containerId: container.id, logFile });
             writeLogEntry(`started pen ${name}`);
-            return { ...inPen, containerId: container.id };
+            return { ...pen, containerId: container.id };
         }
 
         const containerId = await createPenContainer({ record, logFile });
         signal?.throwIfAborted();
         if (dotfiles !== undefined) {
             onProgress({ step: StartPenContainerStep.InstallingDotfiles });
-            await installDotfiles({ dotfiles, target: { ...inPen, containerId }, logFile, signal });
+            await installDotfiles({ dotfiles, pen: { ...pen, containerId }, logFile, signal });
         }
         updatePenRecord({ name, changes: { isSetUp: true } });
         writeLogEntry(`started pen ${name}`);
-        return { ...inPen, containerId };
+        return { ...pen, containerId };
     } catch (error) {
         if (error instanceof PenError) throw startError({ error, logFile });
         throw error;

@@ -1,14 +1,5 @@
-import type { InstallClaudeProgress } from '../install-claude/index.js';
-import type { StartPenContainerProgress, StartedContainer } from '../start-pen-container/index.js';
-
-export enum CreatePenStep {
-    Cloning = 'cloning',
-}
-
-export type CreatePenProgress =
-    | { readonly step: CreatePenStep.Cloning; readonly repo: string; readonly branch: string }
-    | InstallClaudeProgress
-    | StartPenContainerProgress;
+import type { PreparePenProgress } from '../prepare-pen/index.js';
+import type { RunningPen } from '../run-in-pen/index.js';
 
 export enum CreatePenOutcome {
     Created = 'created',
@@ -16,7 +7,7 @@ export enum CreatePenOutcome {
 }
 
 export type CreatePenResult =
-    | { readonly outcome: CreatePenOutcome.Created; readonly started: StartedContainer }
+    | { readonly outcome: CreatePenOutcome.Created; readonly pen: RunningPen }
     | { readonly outcome: CreatePenOutcome.Interrupted };
 
 export interface CreatePenParams {
@@ -24,5 +15,5 @@ export interface CreatePenParams {
     readonly name: string;
     readonly fromBranch: string | undefined;
     readonly signal: AbortSignal;
-    readonly onProgress: (progress: CreatePenProgress) => void;
+    readonly onProgress: (progress: PreparePenProgress) => void;
 }

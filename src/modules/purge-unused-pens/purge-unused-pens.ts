@@ -1,7 +1,7 @@
 import { isDailyJobDue, markDailyJobDone } from '../../platform/daily-jobs/index.js';
 import { PenError } from '../../platform/errors/index.js';
 import { writeLogEntry } from '../../platform/log/index.js';
-import { PenDataPart, deletePenData } from '../delete-pen-data/index.js';
+import { deleteWholePen } from '../delete-pen/index.js';
 import { PenBusyError, runWithPenLock } from '../pen-lock/index.js';
 import { findPenRecord, hasClone, listPenRecords, type PenRecord } from '../pen-records/index.js';
 import type {
@@ -15,7 +15,6 @@ import type {
 export const KEEP_DAYS = 30;
 const DAY_MS = 24 * 60 * 60 * 1000;
 const PURGE_JOB = 'pruned';
-const PURGE_PARTS = [PenDataPart.Container, PenDataPart.Clone, PenDataPart.PenFolder, PenDataPart.StartLog];
 
 export function isPurgeDue({ isRemoved, lastUsed, now }: IsPurgeDueParams): boolean {
     return isRemoved && now.getTime() - Date.parse(lastUsed) > KEEP_DAYS * DAY_MS;
@@ -29,7 +28,7 @@ function isPenPurgeDue(record: PenRecord): boolean {
 async function purgeIfStillDue(name: string): Promise<PenRecord | undefined> {
     const record = findPenRecord(name);
     if (record === undefined || !isPenPurgeDue(record)) return undefined;
-    await deletePenData({ name, parts: PURGE_PARTS });
+    await deleteWholePen({ name });
     return record;
 }
 

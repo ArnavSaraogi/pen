@@ -1,6 +1,7 @@
 import type { Secrets } from '../secrets/index.js';
 
-export interface PenTarget {
+export interface RunningPen {
+    readonly name: string;
     readonly containerId: string;
     readonly workspaceFolder: string;
     readonly environment: Readonly<Record<string, string>>;
@@ -13,9 +14,11 @@ export interface DeterminePenEnvironmentParams {
 }
 
 export interface RunInPenParams {
-    readonly target: PenTarget;
+    readonly pen: RunningPen;
     readonly command: readonly string[];
     readonly isInteractive?: boolean;
     readonly isFailureAllowed?: boolean;
     readonly logFile?: string;
 }
+
+export type OpenInPenParams = Pick<RunInPenParams, 'pen' | 'command'>;
