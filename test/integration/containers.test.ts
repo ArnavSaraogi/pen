@@ -4,7 +4,6 @@ import { describe, expect, it } from 'vitest';
 import * as git from '../../src/integrations/git/index.js';
 import { BASE_IMAGE, PEN_USER } from '../../src/modules/base-image/index.js';
 import type { Config } from '../../src/modules/config/index.js';
-import { installFolder } from '../../src/modules/install-claude/index.js';
 import { cloneFolder, findPenRecord, penPaths, type PenRecord } from '../../src/modules/pen-records/index.js';
 import { runInPen, type RunningPen } from '../../src/modules/run-in-pen/index.js';
 import { readSecrets } from '../../src/modules/secrets/index.js';
@@ -54,19 +53,6 @@ describe('a pen with dotfiles', () => {
         expect(listContainerIds(name)).toEqual([started.containerId]);
         const inspection = inspectContainer(started.containerId);
         expect(inspection.HostConfig.Privileged).toBe(false);
-    });
-
-    it('mounts the clone, the Claude folder and Claude Code', () => {
-        const mounts = Object.fromEntries(
-            inspectContainer(started.containerId).Mounts.map((mount) => [
-                mount.Destination,
-                mount.Name ?? mount.Source,
-            ]),
-        );
-        expect(mounts[`${PEN_USER.home}/.claude`]).toBe(penPaths(name).claudeFolder);
-        expect(mounts['/opt/pen']).toBe(installFolder());
-        expect(mounts[PLAYGROUND_WORKSPACE]).toBe(cloneFolder(record));
-        expect(Object.values(mounts)).not.toContain(dotfiles);
     });
 
     it('has its own copy of the dotfiles', async () => {

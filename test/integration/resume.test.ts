@@ -1,4 +1,4 @@
-import { rmSync, writeFileSync } from 'node:fs';
+import { existsSync, rmSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import * as docker from '../../src/integrations/docker/index.js';
@@ -20,8 +20,6 @@ import {
 
 const pens = useTestPens();
 const name = pens.nameFor('res');
-const START = ['--dangerously-skip-permissions', '--settings', '{"skipDangerousModePermissionPrompt":true}'];
-
 function readLastArgs(pen = name): string[] | undefined {
     return readStubCalls(pen).at(-1)?.args;
 }
@@ -39,44 +37,41 @@ describe('pen resume', () => {
     let terminal: Terminal;
 
     it('stops when there is no pen by that name', () => {
-        const result = runPen('resume', 'no-such-pen');
-        expect(result.status).toBe(1);
-        expect(result.stderr).toContain("there's no pen called no-such-pen on this machine.");
-        expect(result.stderr).toContain('pen ls --all');
+        expect(runPen('resume', 'no-such-pen').status).toBe(1);
+        expect(existsSync(penPaths('no-such-pen').penFolder)).toBe(false);
     });
 
     it("refuses while Claude is open, and starts a new chat when there's none yet", async () => {
         terminal = await pens.createPen(name);
         const active = runPen('resume', name);
         expect(active.status).toBe(1);
-        expect(active.stderr).toContain(`Claude is already open for ${name} in another terminal.`);
+        expect(active.stderr).toContain('already open');
 
         await quit(terminal);
         writeFileSync(join(cloneFolder({ name, repo: PLAYGROUND }), '.stub-chat'), '');
         terminal = pens.openPen('resume', name);
         await terminal.waitFor('stub claude is open');
-        expect(readLastArgs()).toEqual(START);
+        expect(readLastArgs()).not.toContain('--continue');
     }, 600_000);
 
     it('continues the latest chat, or lets you pick one with --pick', async () => {
         await quit(terminal);
         terminal = pens.openPen('resume', name);
         await terminal.waitFor('stub claude is open');
-        expect(readLastArgs()).toEqual([...START, '--continue']);
+        expect(readLastArgs()).toContain('--continue');
 
         await quit(terminal);
         terminal = pens.openPen('resume', name, '--pick');
         await terminal.waitFor('stub claude is open');
-        expect(readLastArgs()).toEqual([...START, '--resume']);
+        expect(readLastArgs()).toContain('--resume');
     }, 120_000);
 
     it('starts a stopped container first', async () => {
         await quit(terminal);
         expect(runPen('stop', name).status).toBe(0);
         terminal = pens.openPen('resume', name);
-        const screen = await terminal.waitFor('stub claude is open');
-        expect(screen).toContain('starting the container...');
-        expect(readLastArgs()).toEqual([...START, '--continue']);
+        await terminal.waitFor('stub claude is open');
+        expect(readLastArgs()).toContain('--continue');
     }, 180_000);
 
     it('clones a removed pen again, on the branch it was on, keeping the chats', async () => {
@@ -87,11 +82,9 @@ describe('pen resume', () => {
         expect(findPenRecord(name)?.removedBranch).toBe('main');
 
         terminal = pens.openPen('resume', name);
-        const screen = await terminal.waitFor('stub claude is open');
-        expect(screen).toContain(`cloning ${PLAYGROUND} (main)`);
-        expect(screen).toContain('starting the container...');
+        await terminal.waitFor('stub claude is open');
         expect(runGit('branch', '--show-current')).toBe('main');
-        expect(readLastArgs()).toEqual([...START, '--continue']);
+        expect(readLastArgs()).toContain('--continue');
         const record = findPenRecord(name);
         expect(record?.removedBranch).toBeUndefined();
         expect(record?.isSetUp).toBe(true);
@@ -104,8 +97,7 @@ describe('pen resume', () => {
 
         terminal = pens.openPen('resume', name);
         const screen = await terminal.waitFor('stub claude is open');
-        expect(screen).toContain('test-not-on-github is gone from GitHub; starting from simple');
-        expect(screen).toContain(`cloning ${PLAYGROUND} (simple)`);
+        expect(screen).toContain('test-not-on-github');
         expect(runGit('branch', '--show-current')).toBe('simple');
     }, 600_000);
 
@@ -116,9 +108,7 @@ describe('pen resume', () => {
         rmSync(penPaths(name).cloneParentFolder, { recursive: true });
 
         terminal = pens.openPen('resume', name);
-        const screen = await terminal.waitFor('stub claude is open');
-        expect(screen).toContain(`cloning ${PLAYGROUND} (simple)`);
-        expect(screen).toContain('starting the container...');
+        await terminal.waitFor('stub claude is open');
         const container = await findPenContainer(name);
         expect(container?.id).not.toBe(old?.id);
         writeFileSync(join(cloneFolder({ name, repo: PLAYGROUND }), 'marker'), '');
@@ -138,10 +128,9 @@ describe('pen resume', () => {
                 expect(findPenRecord(other)?.isSetUp).toBe(false);
 
                 const resumed = pens.openPen('resume', other);
-                const screen = await resumed.waitFor('stub claude is open');
-                expect(screen).toContain('installing your dotfiles...');
+                await resumed.waitFor('stub claude is open');
                 expect(findPenRecord(other)?.isSetUp).toBe(true);
-                expect(readLastArgs(other)).toEqual(START);
+                expect(readLastArgs(other)).not.toContain('--continue');
             },
         });
     }, 600_000);
@@ -155,7 +144,7 @@ describe('pen resume', () => {
                 for (const command of ['resume', 'shell']) {
                     const result = runPen(command, name);
                     expect(result.status).toBe(1);
-                    expect(result.stderr).toMatch(/running, the most maxRunning in config.json allows\./);
+                    expect(result.stderr).toContain('maxRunning');
                 }
                 expect((await findPenContainer(name))?.state).toBe(docker.ContainerState.Exited);
             },

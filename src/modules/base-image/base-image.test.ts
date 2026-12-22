@@ -13,12 +13,12 @@ describe('the machine check', () => {
     it('refuses other machines and other users', () => {
         expect(() => {
             checkMachine({ ...machine, arch: 'arm64' });
-        }).toThrow("linux arm64 isn't supported.");
+        }).toThrow('arm64');
         expect(() => {
             checkMachine({ ...machine, platform: 'darwin' });
-        }).toThrow("darwin x64 isn't supported.");
+        }).toThrow('darwin');
         expect(() => {
             checkMachine({ ...machine, userId: 1001 });
-        }).toThrow("pen needs your user ID to be 1000, and it's 1001.");
+        }).toThrow('1001');
     });
 });

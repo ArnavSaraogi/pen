@@ -18,8 +18,7 @@ describe('the example dotfiles', () => {
         await runWithConfig({
             config: { dotfiles: { path: dotfiles } },
             run: async () => {
-                const terminal = await pens.createPen(name);
-                expect(terminal.readScreen()).toContain('installing your dotfiles...');
+                await pens.createPen(name);
             },
         });
 

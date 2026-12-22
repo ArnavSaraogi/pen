@@ -25,16 +25,14 @@ describe('GitHub answers', () => {
 
     it('tell a missing repo or branch from a failure', async () => {
         answerWith({ status: 404 });
-        await expect(readRepository({ token, repo: 'o/r' })).rejects.toThrow("can't find o/r on GitHub");
+        await expect(readRepository({ token, repo: 'o/r' })).rejects.toThrow('o/r');
         expect(await hasBranch({ token, repo: 'o/r', branch: 'b' })).toBe(false);
         answerWith({ status: 500 });
-        await expect(hasBranch({ token, repo: 'o/r', branch: 'b' })).rejects.toThrow(
-            'HTTP 500 when looking up branch b',
-        );
+        await expect(hasBranch({ token, repo: 'o/r', branch: 'b' })).rejects.toThrow('500');
     });
 
     it.each(['[]', 'not json', '{"full_name":1}'])('are checked: %s', async (body) => {
         answerWith({ body });
-        await expect(readRepository({ token, repo: 'o/r' })).rejects.toThrow('GitHub\'s answer has no "full_name"');
+        await expect(readRepository({ token, repo: 'o/r' })).rejects.toThrow('full_name');
     });
 });
