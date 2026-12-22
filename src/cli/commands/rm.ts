@@ -8,7 +8,7 @@ import type { Command } from './types.js';
 export const rmCommand: Command = {
     name: 'rm',
     usage: 'rm <name> [--force] [--purge]',
-    summary: "Delete a pen's containers, image and clone, keeping its chats",
+    summary: 'Remove a pen, keeping its chats',
     details: [
         `It won't while ${CLAUDE} is working, or while there's work that isn't on GitHub, unless you add --force.`,
         '--purge deletes everything, chats and build log included.',
@@ -20,12 +20,10 @@ export const rmCommand: Command = {
         const outcome = await removePen({ name, isForced: values.force === true, isPurged: values.purge === true });
         switch (outcome) {
             case RemovePenOutcome.Removed:
-                printResult(
-                    `removed ${name}. Its chats are kept: \`pen resume ${name}\` brings it back, \`pen rm ${name} --purge\` deletes them.`,
-                );
+                printResult(`removed ${name} (chats kept)`);
                 break;
             case RemovePenOutcome.AlreadyRemoved:
-                printResult(`${name} is already removed. Its chats are kept; \`pen rm ${name} --purge\` deletes them.`);
+                printResult(`${name} is already removed (chats kept)`);
                 break;
             case RemovePenOutcome.Purged:
                 printResult(`purged ${name}`);

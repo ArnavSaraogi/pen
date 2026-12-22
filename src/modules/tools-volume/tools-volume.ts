@@ -55,7 +55,7 @@ async function createToolsVolume(): Promise<void> {
     }
     if (!(TOOLS_LABEL in labels)) {
         throw new PenError({
-            message: `there's already a Docker volume called ${name} that pen didn't make, so pen won't touch it.`,
+            message: `there's already a Docker volume called ${name} that pen didn't make.`,
             hint: `If you don't need it, delete it with \`docker volume rm ${name}\`, then try again.`,
         });
     }

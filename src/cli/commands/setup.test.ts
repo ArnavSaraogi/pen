@@ -40,7 +40,7 @@ describe('pen setup', () => {
         await runSetup(scriptedPrompter([oauth, github, '']));
         expect(readSecrets()).toEqual({ CLAUDE_CODE_OAUTH_TOKEN: oauth, GH_TOKEN: github });
         expect(readConfig()).toEqual({});
-        expect(stderr).toContain('pen doctor');
+        expect(stderr).toBe('Saved.\n');
     });
 
     it('never shows or logs a token', async () => {
@@ -56,7 +56,7 @@ describe('pen setup', () => {
         await runSetup(scriptedPrompter([oauth, github, '']));
         const prompter = scriptedPrompter(['', '', '']);
         await runSetup(prompter);
-        expect(prompter.questions[0]).toContain('press Enter to keep it');
+        expect(prompter.questions[0]).toContain('Enter keeps it');
         expect(readSecrets()).toEqual({ CLAUDE_CODE_OAUTH_TOKEN: oauth, GH_TOKEN: github });
         expect(stderr).toContain('Nothing changed.');
 

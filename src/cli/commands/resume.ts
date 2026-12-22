@@ -7,11 +7,8 @@ import type { Command } from './types.js';
 export const resumeCommand: Command = {
     name: 'resume',
     usage: 'resume <name> [--pick]',
-    summary: `Open ${CLAUDE} in a pen again, continuing the latest chat`,
-    details: [
-        'It rebuilds whatever is missing first: starts a stopped container, or clones and builds a removed pen again.',
-        '--pick lets you choose an older chat instead of the latest.',
-    ],
+    summary: `Reopen ${CLAUDE} in a pen`,
+    details: ['--pick lets you choose an older chat instead of the latest.'],
     options: { pick: { type: 'boolean' } },
     positionals: { min: 1, max: 1 },
     async run({ positionals, values }) {

@@ -50,7 +50,7 @@ export async function resumePen({ name, onProgress }: ResumePenParams): Promise<
     if (!hasClone(record)) {
         const { branch, goneBranch } = await determineBranchToResume({ token, record });
         if (goneBranch !== undefined) {
-            onProgress({ step: ResumePenStep.BranchGone, name, branch: goneBranch, startBranch: record.startBranch });
+            onProgress({ step: ResumePenStep.BranchGone, branch: goneBranch, startBranch: record.startBranch });
         }
         await deletePenData({ name, parts: [PenDataPart.DockerObjects, PenDataPart.Clone] });
         mkdirSync(penPaths(name).cloneParentFolder, { recursive: true });

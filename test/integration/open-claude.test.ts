@@ -76,7 +76,7 @@ describe('opening Claude (the stub) in a pen', () => {
     }, 120_000);
 
     it('starts a new chat when there is none to continue, and continues one when there is', async () => {
-        expect((await open(ChatMode.Continue)).steps).toEqual([OpenClaudeStep.NoChatYet, OpenClaudeStep.Opening]);
+        expect((await open(ChatMode.Continue)).steps).toEqual([OpenClaudeStep.Opening]);
         expect(readStubCalls().at(-1)?.args).not.toContain('--continue');
 
         writeFileSync(join(cloneFolder({ name, repo: PLAYGROUND }), '.stub-chat'), '');

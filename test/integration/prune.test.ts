@@ -52,7 +52,7 @@ describe('pen prune', () => {
             /pen prune: purged pen old-removed \(removed, last used \d{4}-\d\d-\d\d\)/,
         );
 
-        expect(runPen('prune').stdout).toBe('Nothing to purge: no removed pen has gone unused for 30 days.\n');
+        expect(runPen('prune').stdout).toBe('Nothing to purge.\n');
     });
 
     it('runs on its own at most once a day, with any command, saying what it purged', () => {

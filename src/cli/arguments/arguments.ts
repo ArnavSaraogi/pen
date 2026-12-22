@@ -17,8 +17,8 @@ export const GLOBAL_OPTIONS = {
 } as const satisfies ParseArgsOptionsConfig;
 
 const GLOBAL_OPTIONS_HELP: readonly (readonly [string, string])[] = [
-    ['--verbose', 'show each docker, git and devcontainer command pen runs, and its output'],
-    ['-h, --help', 'show help (also `pen <command> --help`)'],
+    ['--verbose', 'show the commands pen runs'],
+    ['-h, --help', 'show help'],
     ['--version', "show pen's version"],
 ];
 
@@ -59,6 +59,6 @@ export function formatHelp({ commands }: FormatHelpParams): string {
 export function formatCommandHelp(command: CommandHelp): string {
     const lines = [`Usage: pen ${command.usage}`, '', `${command.summary}.`];
     if (command.details && command.details.length > 0) lines.push('', ...command.details);
-    lines.push('', 'Options for every command:', ...formatColumns(GLOBAL_OPTIONS_HELP), '');
+    lines.push('');
     return lines.join('\n');
 }

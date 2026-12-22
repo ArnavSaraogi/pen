@@ -16,7 +16,7 @@ enum StopAttempt {
 
 export function claudeWorkingError(names: readonly string[]): PenError {
     return new PenError({
-        message: `${claude.NAME} is working in ${names.join(', ')}, and stopping would stop it mid-task.`,
+        message: `${claude.NAME} is working in ${names.join(', ')}.`,
         hint: `Let ${claude.NAME} finish, or add --force to stop it anyway.`,
     });
 }

@@ -9,11 +9,11 @@ import {
 import { readConfig } from '../../modules/config/index.js';
 import { findClaudeToken, findGitHubToken, readSecrets } from '../../modules/secrets/index.js';
 import { ExitCode, PenError } from '../../platform/errors/index.js';
-import { configFile, secretsFile } from '../../platform/paths/index.js';
 import { createPrompter, printMessage, type Prompter } from '../terminal/index.js';
 import type { Command } from './types.js';
 
 const MAX_ATTEMPTS = 5;
+const KEEP_NOTE = ' (Enter keeps it)';
 
 interface AskUntilAcceptedParams<Answer> {
     readonly prompter: Prompter;
@@ -32,33 +32,25 @@ async function askUntilAccepted<Answer>({ prompter, ask, check }: AskUntilAccept
     }
 }
 
-function keepNote(isSet: boolean): string {
-    return isSet ? ' (set; press Enter to keep it)' : '';
-}
-
 export async function runSetup(prompter: Prompter): Promise<void> {
     const secrets = readSecrets();
     const currentClaude = findClaudeToken(secrets);
     const currentGitHub = findGitHubToken(secrets);
     const currentDotfiles = readConfig().dotfiles?.path;
 
-    printMessage(
-        `pen setup saves your tokens in ${secretsFile()} (readable only by you)\nand your settings in ${configFile()}.\n\n`,
-    );
     const claudeToken = await askUntilAccepted({
         prompter,
         ask: () =>
             prompter.askHidden(
-                `Claude token, from \`claude setup-token\` (or an Anthropic API key)${keepNote(currentClaude !== undefined)}: `,
+                currentClaude === undefined
+                    ? 'Claude token (from `claude setup-token`): '
+                    : `Claude token${KEEP_NOTE}: `,
             ),
         check: (text) => checkClaudeTokenAnswer({ text, current: currentClaude }),
     });
     const githubToken = await askUntilAccepted({
         prompter,
-        ask: () =>
-            prompter.askHidden(
-                `GitHub token, fine-grained, with read and write on Contents and Pull requests${keepNote(currentGitHub !== undefined)}: `,
-            ),
+        ask: () => prompter.askHidden(`GitHub token${currentGitHub === undefined ? '' : KEEP_NOTE}: `),
         check: (text) => checkGitHubTokenAnswer({ text, current: currentGitHub }),
     });
     const dotfiles = await askUntilAccepted({
@@ -66,25 +58,20 @@ export async function runSetup(prompter: Prompter): Promise<void> {
         ask: () =>
             prompter.ask(
                 currentDotfiles === undefined
-                    ? 'Dotfiles folder, mounted in every pen (optional; Enter to skip): '
-                    : `Dotfiles folder, mounted in every pen (now ${currentDotfiles}; Enter keeps it, "${REMOVE_DOTFILES_ANSWER}" removes it): `,
+                    ? 'Dotfiles folder (Enter to skip): '
+                    : `Dotfiles folder (${currentDotfiles}; "${REMOVE_DOTFILES_ANSWER}" removes it): `,
             ),
         check: checkDotfilesAnswer,
     });
 
     const { changed } = writeSetupAnswers({ claudeToken, githubToken, dotfiles });
-    printMessage(changed ? 'Saved. Run `pen doctor` to check that everything works.' : 'Nothing changed.');
+    printMessage(changed ? 'Saved.' : 'Nothing changed.');
 }
 
 export const setupCommand: Command = {
     name: 'setup',
     usage: 'setup',
     summary: 'Save the tokens, and optionally your dotfiles folder',
-    details: [
-        'Asks for the Claude token (from `claude setup-token`) and a GitHub token, and',
-        'writes them to ~/.config/pen/secrets.json, readable only by you. Run it again to',
-        'replace a token.',
-    ],
     positionals: { min: 0, max: 0 },
     async run() {
         const prompter = createPrompter();

@@ -7,19 +7,12 @@ export const pruneCommand: Command = {
     name: 'prune',
     usage: 'prune',
     summary: `Purge removed pens not used for ${KEEP_DAYS} days`,
-    details: [
-        `Removed pens not used for more than ${KEEP_DAYS} days lose their chats and build log, as \`pen rm --purge\` would.`,
-        'Any pen command does this at most once a day. Stopped pens are never purged.',
-    ],
+    details: ['pen also does this on its own, once a day.'],
     positionals: { min: 0, max: 0 },
     isDailyPurgeSkipped: true,
     async run() {
         const purged = await purgeUnusedPens({ keptNames: [], isAutomatic: false });
-        printResult(
-            purged.length > 0
-                ? `purged ${purged.join(', ')}`
-                : `Nothing to purge: no removed pen has gone unused for ${KEEP_DAYS} days.`,
-        );
+        printResult(purged.length > 0 ? `purged ${purged.join(', ')}` : 'Nothing to purge.');
         return ExitCode.Success;
     },
 };

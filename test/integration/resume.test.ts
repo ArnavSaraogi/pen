@@ -84,8 +84,7 @@ describe('pen resume', () => {
         await quit(terminal);
         writeFileSync(join(cloneFolder({ name, repo: PLAYGROUND }), '.stub-chat'), '');
         terminal = openPenTerminal(['resume', name]);
-        const screen = await terminal.waitFor('stub claude is open');
-        expect(screen).toContain(`no chats in ${name} yet, so Claude starts a new one.`);
+        await terminal.waitFor('stub claude is open');
         expect(readLastArgs()).toEqual(START);
     }, 600_000);
 
@@ -135,9 +134,7 @@ describe('pen resume', () => {
 
         terminal = openPenTerminal(['resume', name]);
         const screen = await terminal.waitFor('stub claude is open');
-        expect(screen).toContain(
-            `test-local-${suffix} isn't on GitHub anymore (merged and deleted, perhaps), so ${name} starts again from simple.`,
-        );
+        expect(screen).toContain(`test-local-${suffix} is gone from GitHub; starting from simple`);
         expect(screen).toContain(`cloning ${PLAYGROUND} (simple)`);
         expect(runGit('branch', '--show-current')).toBe('simple');
     }, 600_000);

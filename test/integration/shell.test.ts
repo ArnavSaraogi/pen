@@ -86,7 +86,7 @@ describe('pen shell', () => {
         try {
             const result = runPen('shell', name);
             expect(result.status).toBe(1);
-            expect(result.stderr).toContain(`${name} is removed, so there's no container to open a shell in.`);
+            expect(result.stderr).toContain(`${name} is removed.`);
             expect(result.stderr).toContain(`pen resume ${name}`);
         } finally {
             renameSync(`${clone}-gone`, clone);

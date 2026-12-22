@@ -8,12 +8,7 @@ export enum ResumePenStep {
 }
 
 export type ResumePenProgress =
-    | {
-          readonly step: ResumePenStep.BranchGone;
-          readonly name: string;
-          readonly branch: string;
-          readonly startBranch: string;
-      }
+    | { readonly step: ResumePenStep.BranchGone; readonly branch: string; readonly startBranch: string }
     | { readonly step: ResumePenStep.Cloning; readonly repo: string; readonly branch: string }
     | ToolsVolumeProgress
     | StartPenContainerProgress;

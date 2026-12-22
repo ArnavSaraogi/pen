@@ -7,7 +7,7 @@ You have a few separate tasks in a repo: a bug, a feature, some tests. With `pen
 ```
 $ pen new myapp fix-login
 cloning ArnavSaraogi/myapp (main)
-building the container (a few minutes the first time for a repo, usually seconds after)
+building the container...
 starting Claude...
 ```
 

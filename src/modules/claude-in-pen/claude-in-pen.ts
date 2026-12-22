@@ -29,7 +29,6 @@ export async function openClaude({ started, chatMode, signal, onProgress }: Open
         mode !== claude.ChatMode.New &&
         !claude.hasChat({ claudeFolder: penPaths(record.name).claudeFolder, workspaceFolder })
     ) {
-        onProgress({ step: OpenClaudeStep.NoChatYet, name: record.name });
         mode = claude.ChatMode.New;
     }
     onProgress({ step: OpenClaudeStep.Opening });
