@@ -14,12 +14,7 @@ import { CreatePenOutcome, CreatePenStep, type CreatePenParams, type CreatePenRe
 
 class InterruptedError extends Error {}
 
-const FAILED_CREATE_PARTS = [
-    PenDataPart.DockerObjects,
-    PenDataPart.GeneratedConfig,
-    PenDataPart.Clone,
-    PenDataPart.PenFolder,
-];
+const FAILED_CREATE_PARTS = [PenDataPart.Container, PenDataPart.Clone, PenDataPart.PenFolder];
 
 export async function createPen({
     repo,
@@ -82,10 +77,10 @@ export async function createPen({
         const reason = error instanceof Error ? error.message : String(error);
         writeLogEntry(`pen new for ${name} failed, deleted what it made: ${reason}`);
         if (error instanceof PenError) {
-            const { buildLogFile } = penPaths(name);
-            const hint = error.hint?.includes(buildLogFile)
+            const { startLogFile } = penPaths(name);
+            const hint = error.hint?.includes(startLogFile)
                 ? error.hint
-                : [error.hint, `The build log is ${buildLogFile}`].filter((line) => line !== undefined).join('\n');
+                : [error.hint, `The start log is ${startLogFile}`].filter((line) => line !== undefined).join('\n');
             throw new PenError({ message: error.message, hint: hint + cleanupProblem });
         }
         throw error;

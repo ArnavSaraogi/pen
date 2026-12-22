@@ -1,4 +1,4 @@
-import { listMainContainers } from '../pen-docker-objects/index.js';
+import { listPenContainers } from '../pen-containers/index.js';
 import { listPenRecords } from '../pen-records/index.js';
 import { PenState, readPenStatus } from '../read-pen-status/index.js';
 import type { ListPensParams, ListPensResult } from './types.js';
@@ -6,7 +6,7 @@ import type { ListPensParams, ListPensResult } from './types.js';
 export async function listPens({ isRemovedIncluded }: ListPensParams): Promise<ListPensResult> {
     const { records, unreadable } = listPenRecords();
     const sorted = [...records].sort((first, second) => first.created.localeCompare(second.created));
-    const containers = await listMainContainers();
+    const containers = await listPenContainers();
     const statuses = await Promise.all(
         sorted.map((record) => readPenStatus({ record, container: containers.get(record.name) })),
     );

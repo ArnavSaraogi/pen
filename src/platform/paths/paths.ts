@@ -36,8 +36,8 @@ export function logFile(): string {
     return join(xdgStateFolder(), 'pen.log');
 }
 
-export function buildsFolder(): string {
-    return join(xdgStateFolder(), 'builds');
+export function startLogsFolder(): string {
+    return join(xdgStateFolder(), 'start-logs');
 }
 
 export function expandHome(path: string): string {

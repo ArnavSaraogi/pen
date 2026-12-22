@@ -6,13 +6,8 @@ export enum Access {
     Broken = 'broken',
 }
 
-export type Versions =
-    | {
-          readonly access: Access.Working;
-          readonly server: string;
-          readonly buildx: string | undefined;
-          readonly compose: string | undefined;
-      }
+export type Status =
+    | { readonly access: Access.Working; readonly version: string }
     | { readonly access: Access.NotInstalled | Access.NeedsSudo | Access.NotRunning }
     | { readonly access: Access.Broken; readonly error: string };
 
@@ -53,61 +48,8 @@ export enum ContainerState {
 
 export interface Container {
     readonly id: string;
-    readonly name: string;
     readonly state: ContainerState | undefined;
-    /** Docker gives an empty string for a label the container doesn't have. */
-    readonly labels: Labels;
-}
-
-export interface ListContainersParams {
-    readonly withLabels: Labels;
-    readonly labelKeys: readonly string[];
-}
-
-export interface ReadComposeModelParams {
-    readonly projectName: string;
-    readonly files: readonly string[];
-    readonly folder: string;
-}
-
-export interface ImageDetails {
-    readonly labels: Labels;
-    readonly user: string;
-}
-
-export interface ContainerMount {
-    readonly source: string;
-    readonly destination: string;
-}
-
-export interface ContainerDetails {
-    readonly labels: Labels;
-    readonly user: string;
-    readonly mounts: readonly ContainerMount[];
-    readonly imageId: string;
-}
-
-export interface AddImageLabelsParams {
-    readonly image: string;
-    readonly labels: Labels;
-    readonly logFile: string;
-}
-
-export interface DeleteImageParams {
-    readonly image: string;
-    readonly logFile: string;
-}
-
-export interface RunScriptInImageParams {
-    readonly image: string;
-    readonly labels: Labels;
-    readonly script: string;
-    readonly args: readonly string[];
-}
-
-export enum InspectedKind {
-    Image = 'image',
-    Container = 'container',
+    readonly labelValue: string;
 }
 
 export interface RunContainerParams {

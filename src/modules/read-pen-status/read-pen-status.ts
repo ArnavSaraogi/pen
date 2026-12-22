@@ -1,7 +1,7 @@
 import { assertNever } from '../../platform/enums/index.js';
 import { isClaudeRunning } from '../claude-in-pen/index.js';
 import { countPenUnsavedWork, type UnsavedWork } from '../count-unsaved-work/index.js';
-import { isContainerRunning, type PenContainer } from '../pen-docker-objects/index.js';
+import { isContainerRunning, type PenContainer } from '../pen-containers/index.js';
 import { hasClone } from '../pen-records/index.js';
 import {
     ContainerPresence,

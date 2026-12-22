@@ -4,7 +4,7 @@ import { PenError } from '../../platform/errors/index.js';
 import { assertNever } from '../../platform/enums/index.js';
 import { writeLogEntry } from '../../platform/log/index.js';
 import { isClaudeRunning, stopClaude } from '../claude-in-pen/index.js';
-import { isContainerRunning, listPenContainers } from '../pen-docker-objects/index.js';
+import { findPenContainer, isContainerRunning } from '../pen-containers/index.js';
 import { hasClone, listPenRecords, readPenRecord } from '../pen-records/index.js';
 import { StopPenOutcome, type StopAllPensParams, type StopAllPensResult, type StopPenParams } from './types.js';
 
@@ -21,21 +21,20 @@ export function claudeWorkingError(names: readonly string[]): PenError {
     });
 }
 
-async function stopRunningContainers({ name, isForced }: StopPenParams): Promise<StopAttempt> {
-    const running = (await listPenContainers(name)).filter(isContainerRunning);
-    if (running.length === 0) return StopAttempt.NotRunning;
-    const main = running.find((container) => container.isMain);
-    const isWorking = main !== undefined && (await isClaudeRunning(main.id));
+async function stopContainer({ name, isForced }: StopPenParams): Promise<StopAttempt> {
+    const container = await findPenContainer(name);
+    if (container === undefined || !isContainerRunning(container)) return StopAttempt.NotRunning;
+    const isWorking = await isClaudeRunning(container.id);
     if (isWorking && !isForced) return StopAttempt.ClaudeWorking;
-    if (isWorking) await stopClaude(main.id);
-    await docker.stopContainers(running.map((container) => container.id));
+    if (isWorking) await stopClaude(container.id);
+    await docker.stopContainer(container.id);
     writeLogEntry(`stopped pen ${name}${isWorking ? ` (${claude.NAME} was working, --force)` : ''}`);
     return StopAttempt.Stopped;
 }
 
 export async function stopPen({ name, isForced }: StopPenParams): Promise<StopPenOutcome> {
     const record = readPenRecord(name);
-    const attempt = await stopRunningContainers({ name, isForced });
+    const attempt = await stopContainer({ name, isForced });
     switch (attempt) {
         case StopAttempt.Stopped:
             return StopPenOutcome.Stopped;
@@ -52,7 +51,7 @@ export async function stopAllPens({ isForced }: StopAllPensParams): Promise<Stop
     const stopped: string[] = [];
     const working: string[] = [];
     for (const { name } of listPenRecords().records) {
-        const attempt = await stopRunningContainers({ name, isForced });
+        const attempt = await stopContainer({ name, isForced });
         switch (attempt) {
             case StopAttempt.Stopped:
                 stopped.push(name);

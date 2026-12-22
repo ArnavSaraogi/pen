@@ -29,8 +29,8 @@ describe('formatCommand', () => {
         expect(formatCommand({ program: 'git', args: ['commit', '-m', "it's done"] })).toBe(
             `git commit -m 'it'\\''s done'`,
         );
-        expect(formatCommand({ program: 'devcontainer', args: ['exec', '--remote-env', `GH_TOKEN=${token}`] })).toBe(
-            `devcontainer exec --remote-env GH_TOKEN=${HIDDEN_TOKEN}`,
+        expect(formatCommand({ program: 'docker', args: ['exec', '--env', `GH_TOKEN=${token}`] })).toBe(
+            `docker exec --env GH_TOKEN=${HIDDEN_TOKEN}`,
         );
     });
 });
@@ -69,7 +69,7 @@ describe('runProgram', () => {
     });
 
     it('writes the command and output to a log file, with tokens hidden', async () => {
-        const logFile = join(mkdtempSync(join(tmpdir(), 'pen-run-')), 'build.log');
+        const logFile = join(mkdtempSync(join(tmpdir(), 'pen-run-')), 'run.log');
         await runProgram({
             program: Program.Git,
             args: ['-c', `pen.test=${token}`, 'config', '--get', 'pen.test'],
@@ -104,10 +104,5 @@ describe('runProgram', () => {
     it('sends input on stdin', async () => {
         const output = await runProgram({ program: Program.Git, args: ['hash-object', '--stdin'], input: 'hello\n' });
         expect(output.stdout.trim()).toBe('ce013625030ba8dba906f756967f9e9ca394464a');
-    });
-
-    it('runs the devcontainer CLI that comes with pen', async () => {
-        const output = await runProgram({ program: Program.Devcontainer, args: ['--version'] });
-        expect(output.stdout.trim()).toMatch(/^\d+\.\d+\.\d+$/);
     });
 });

@@ -18,8 +18,8 @@ function makePen({ name, daysAgo, isCloned }: { name: string; daysAgo: number; i
     const record = createPenRecord({ name, repo: PLAYGROUND, startBranch: 'main' });
     writePenRecord({ ...record, lastUsed: new Date(Date.now() - daysAgo * DAY_MS).toISOString() });
     mkdirSync(join(penPaths(name).claudeFolder, 'projects'), { recursive: true });
-    mkdirSync(dirname(penPaths(name).buildLogFile), { recursive: true });
-    writeFileSync(penPaths(name).buildLogFile, 'build output\n');
+    mkdirSync(dirname(penPaths(name).startLogFile), { recursive: true });
+    writeFileSync(penPaths(name).startLogFile, 'start output\n');
     if (isCloned) mkdirSync(join(cloneFolder(record), '.git'), { recursive: true });
 }
 
@@ -45,7 +45,7 @@ describe('pen prune', () => {
         expect(result.status).toBe(0);
         expect(result.stdout).toBe('purged old-removed\n');
         expect(existsSync(penPaths('old-removed').penFolder)).toBe(false);
-        expect(existsSync(penPaths('old-removed').buildLogFile)).toBe(false);
+        expect(existsSync(penPaths('old-removed').startLogFile)).toBe(false);
         expect(existsSync(penPaths('new-removed').penFolder)).toBe(true);
         expect(existsSync(penPaths('old-stopped').penFolder)).toBe(true);
         expect(readFileSync(logFile(), 'utf8')).toMatch(

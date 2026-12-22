@@ -3,9 +3,9 @@ import { readFileSync } from 'node:fs';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { isClaudeRunning } from '../../src/modules/claude-in-pen/index.js';
 import * as docker from '../../src/integrations/docker/index.js';
-import { findMainContainer, listPenContainers } from '../../src/modules/pen-docker-objects/index.js';
+import { findPenContainer } from '../../src/modules/pen-containers/index.js';
 import { logFile } from '../../src/platform/paths/index.js';
-import { PLAYGROUND, PLAYGROUND_PROMPT, deleteLabelled, useRealSecrets, useStubTools } from './helpers.js';
+import { PLAYGROUND, PLAYGROUND_PROMPT, deleteContainers, useRealSecrets, useStubTools } from './helpers.js';
 import { PEN, openTerminal, type Terminal } from './terminal.js';
 
 const name = `test-stop-${Math.random().toString(36).slice(2, 7)}`;
@@ -17,15 +17,15 @@ beforeAll(async () => {
 });
 afterAll(() => {
     for (const terminal of terminals) terminal.close();
-    deleteLabelled(name);
+    deleteContainers(name);
 });
 
 function runPen(...args: string[]): SpawnSyncReturns<string> {
     return spawnSync('node', [PEN, ...args], { encoding: 'utf8' });
 }
 
-async function readMainState(): Promise<docker.ContainerState | undefined> {
-    return (await findMainContainer(name))?.state;
+async function readState(): Promise<docker.ContainerState | undefined> {
+    return (await findPenContainer(name))?.state;
 }
 
 describe('pen stop', () => {
@@ -41,8 +41,8 @@ describe('pen stop', () => {
             expect(result.stderr).toContain(`Claude is working in ${name}.`);
             expect(result.stderr).toContain('add --force');
         }
-        expect(await readMainState()).toBe(docker.ContainerState.Running);
-        const container = await findMainContainer(name);
+        expect(await readState()).toBe(docker.ContainerState.Running);
+        const container = await findPenContainer(name);
         expect(await isClaudeRunning(container?.id ?? '')).toBe(true);
     }, 600_000);
 
@@ -51,9 +51,7 @@ describe('pen stop', () => {
         expect(result.status).toBe(0);
         expect(result.stdout).toBe(`stopped ${name}\n`);
         expect(await claude.waitFor('PEN_EXIT=')).toContain('PEN_EXIT=0');
-        expect((await listPenContainers(name)).map((container) => container.state)).toEqual([
-            docker.ContainerState.Exited,
-        ]);
+        expect(await readState()).toBe(docker.ContainerState.Exited);
         expect(readFileSync(logFile(), 'utf8')).toContain(`stopped pen ${name} (Claude was working, --force)`);
 
         const again = runPen('stop', name);
@@ -71,7 +69,7 @@ describe('pen stop', () => {
         const result = runPen('stop', '--all');
         expect(result.status).toBe(0);
         expect(result.stdout).toBe(`stopped ${name}\n`);
-        expect(await readMainState()).toBe(docker.ContainerState.Exited);
+        expect(await readState()).toBe(docker.ContainerState.Exited);
     }, 180_000);
 
     it('asks for a name or --all, not both or neither', () => {

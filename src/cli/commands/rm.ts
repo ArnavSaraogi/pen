@@ -11,7 +11,7 @@ export const rmCommand: Command = {
     summary: 'Remove a pen, keeping its chats',
     details: [
         `It won't while ${CLAUDE} is working, or while there's work that isn't on GitHub, unless you add --force.`,
-        '--purge deletes everything, chats and build log included.',
+        '--purge deletes everything, chats included.',
     ],
     options: { force: { type: 'boolean' }, purge: { type: 'boolean' } },
     positionals: { min: 1, max: 1 },

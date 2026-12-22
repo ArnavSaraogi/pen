@@ -2,14 +2,14 @@ import { execFileSync, spawnSync, type SpawnSyncReturns } from 'node:child_proce
 import { existsSync, readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
-import { findMainContainer } from '../../src/modules/pen-docker-objects/index.js';
+import { findPenContainer } from '../../src/modules/pen-containers/index.js';
 import { cloneFolder, findPenRecord, penPaths } from '../../src/modules/pen-records/index.js';
 import { logFile } from '../../src/platform/paths/index.js';
 import {
     PLAYGROUND,
     PLAYGROUND_WORKSPACE,
-    deleteLabelled,
-    listLabelled,
+    deleteContainers,
+    listContainerIds,
     useRealSecrets,
     useStubTools,
     waitUntilClaudeStops,
@@ -26,7 +26,7 @@ beforeAll(async () => {
 });
 afterAll(() => {
     for (const terminal of terminals) terminal.close();
-    for (const name of made) deleteLabelled(name);
+    for (const name of made) deleteContainers(name);
 });
 
 function runPen(...args: string[]): SpawnSyncReturns<string> {
@@ -50,8 +50,6 @@ function runGit({ name, args }: { name: string; args: string[] }): string {
         encoding: 'utf8',
     });
 }
-
-const NOTHING = { containers: [], images: [], volumes: [], networks: [] };
 
 describe('pen rm', () => {
     const name = `test-rm-${suffix}`;
@@ -86,7 +84,7 @@ describe('pen rm', () => {
 
     it('with --force, removes everything but the record and the chats, even files made as root', async () => {
         // A folder made as root inside the container can't be deleted from the machine.
-        const container = await findMainContainer(name);
+        const container = await findPenContainer(name);
         execFileSync('docker', [
             'exec',
             '-u',
@@ -104,10 +102,9 @@ describe('pen rm', () => {
         const paths = penPaths(name);
         expect(findPenRecord(name)?.removedBranch).toBe('test-rm-branch');
         expect(existsSync(paths.cloneParentFolder)).toBe(false);
-        expect(existsSync(paths.generatedConfigFolder)).toBe(false);
         expect(existsSync(join(paths.claudeFolder, 'stub-calls.jsonl'))).toBe(true);
-        expect(existsSync(paths.buildLogFile)).toBe(true);
-        expect(listLabelled(name)).toEqual(NOTHING);
+        expect(existsSync(paths.startLogFile)).toBe(true);
+        expect(listContainerIds(name)).toEqual([]);
         expect(readFileSync(logFile(), 'utf8')).toMatch(
             new RegExp(
                 `removed pen ${name} \\(on test-rm-branch\\) \\(with --force: deleted 2 changed files, and commits`,
@@ -122,12 +119,12 @@ describe('pen rm', () => {
         expect(result.stdout).toBe(`${name} is already removed (chats kept)\n`);
     });
 
-    it('with --purge, deletes the chats and the build log too', () => {
+    it('with --purge, deletes the chats and the start log too', () => {
         const result = runPen('rm', name, '--purge');
         expect(result.status).toBe(0);
         expect(result.stdout).toBe(`purged ${name}\n`);
         expect(existsSync(penPaths(name).penFolder)).toBe(false);
-        expect(existsSync(penPaths(name).buildLogFile)).toBe(false);
+        expect(existsSync(penPaths(name).startLogFile)).toBe(false);
         expect(readFileSync(logFile(), 'utf8')).toContain(`purged pen ${name}`);
 
         const again = runPen('rm', name);

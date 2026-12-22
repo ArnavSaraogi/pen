@@ -4,13 +4,13 @@ import { PenError } from '../../platform/errors/index.js';
 import { writeLogEntry } from '../../platform/log/index.js';
 import { isClaudeRunning, stopClaude } from '../claude-in-pen/index.js';
 import { PenDataPart, deletePenData } from '../delete-pen-data/index.js';
-import { findMainContainer, isContainerRunning } from '../pen-docker-objects/index.js';
+import { findPenContainer, isContainerRunning } from '../pen-containers/index.js';
 import { cloneFolder, hasClone, readPenRecord, writePenRecord } from '../pen-records/index.js';
 import { countPenUnsavedWork, type UnsavedWork } from '../count-unsaved-work/index.js';
 import { RemovePenOutcome, type RemovePenParams } from './types.js';
 
-const REMOVE_PARTS = [PenDataPart.DockerObjects, PenDataPart.GeneratedConfig, PenDataPart.Clone];
-const PURGE_PARTS = [...REMOVE_PARTS, PenDataPart.PenFolder, PenDataPart.BuildLog];
+const REMOVE_PARTS = [PenDataPart.Container, PenDataPart.Clone];
+const PURGE_PARTS = [...REMOVE_PARTS, PenDataPart.PenFolder, PenDataPart.StartLog];
 
 export function describeWorkAtRisk(work: UnsavedWork): string | undefined {
     const parts: string[] = [];
@@ -27,7 +27,7 @@ export function describeWorkAtRisk(work: UnsavedWork): string | undefined {
 export async function removePen({ name, isForced, isPurged }: RemovePenParams): Promise<RemovePenOutcome> {
     const record = readPenRecord(name);
     const isCloned = hasClone(record);
-    const container = await findMainContainer(name);
+    const container = await findPenContainer(name);
     const running = container !== undefined && isContainerRunning(container) ? container : undefined;
     const isWorking = running !== undefined && (await isClaudeRunning(running.id));
 

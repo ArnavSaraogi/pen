@@ -3,13 +3,13 @@ import { renameSync } from 'node:fs';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { BASE_IMAGE, PEN_USER } from '../../src/modules/base-image/index.js';
 import { isClaudeRunning } from '../../src/modules/claude-in-pen/index.js';
-import { findMainContainer, isContainerRunning } from '../../src/modules/pen-docker-objects/index.js';
+import { findPenContainer, isContainerRunning } from '../../src/modules/pen-containers/index.js';
 import { cloneFolder, findPenRecord } from '../../src/modules/pen-records/index.js';
 import {
     PLAYGROUND,
     PLAYGROUND_PROMPT,
     PLAYGROUND_WORKSPACE,
-    deleteLabelled,
+    deleteContainers,
     useRealSecrets,
     useStubTools,
 } from './helpers.js';
@@ -24,7 +24,7 @@ beforeAll(async () => {
 });
 afterAll(() => {
     for (const terminal of terminals) terminal.close();
-    deleteLabelled(name);
+    deleteContainers(name);
 });
 
 function runPen(...args: string[]): SpawnSyncReturns<string> {
@@ -38,7 +38,7 @@ function openPenTerminal({ label, args }: { label: string; args: string[] }): Te
 }
 
 async function isClaudeRunningInPen(): Promise<boolean> {
-    const container = await findMainContainer(name);
+    const container = await findPenContainer(name);
     return container !== undefined && (await isClaudeRunning(container.id));
 }
 
@@ -69,14 +69,14 @@ describe('pen shell', () => {
     }, 600_000);
 
     it('starts a stopped container', async () => {
-        const container = await findMainContainer(name);
+        const container = await findPenContainer(name);
         execFileSync('docker', ['stop', '-t', '1', container?.id ?? ''], { stdio: 'ignore' });
         const shell = openPenTerminal({ label: 'restart', args: ['shell', name] });
         const screen = await shell.waitFor(PLAYGROUND_PROMPT);
         expect(screen).toContain('starting the container...');
         shell.typeLine('exit');
         await shell.waitFor('PEN_EXIT=0');
-        const restarted = await findMainContainer(name);
+        const restarted = await findPenContainer(name);
         expect(restarted !== undefined && isContainerRunning(restarted)).toBe(true);
         expect(findPenRecord(name)?.image).toBe(BASE_IMAGE);
     }, 180_000);

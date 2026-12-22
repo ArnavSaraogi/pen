@@ -8,11 +8,11 @@ import { RunError } from '../../platform/run-program/index.js';
 import { BASE_IMAGE, PEN_USER } from '../base-image/index.js';
 import { findDotfiles, type Dotfiles } from '../config/index.js';
 import {
-    deletePenDockerObjects,
-    findMainContainer,
+    deletePenContainer,
+    findPenContainer,
     isContainerRunning,
-    mainContainerLabels,
-} from '../pen-docker-objects/index.js';
+    penContainerLabels,
+} from '../pen-containers/index.js';
 import { cloneFolder, penPaths, workspaceFolder, writePenRecord, type PenRecord } from '../pen-records/index.js';
 import { TOOLS_FOLDER, toolsVolumeName } from '../tools-volume/index.js';
 import { determinePenEnvironment, runInPen } from '../run-in-pen/index.js';
@@ -69,14 +69,14 @@ async function createPenContainer({
     dotfiles: Dotfiles | undefined;
     logFile: string;
 }): Promise<string> {
-    await deletePenDockerObjects(record.name);
+    await deletePenContainer(record.name);
     writePenRecord({ ...record, image: undefined });
     writeFileSync(logFile, '');
     return docker.runContainer({
         name: `pen-${record.name}`,
         image: BASE_IMAGE,
         user: PEN_USER.name,
-        labels: mainContainerLabels(record.name),
+        labels: penContainerLabels(record.name),
         mounts: listPenMounts({ record, dotfiles }),
         logFile,
     });
@@ -95,11 +95,11 @@ export async function startPenContainer({
         workspaceFolder: workspaceFolder(record),
         environment: await determinePenEnvironment({ secrets, dotfiles }),
     };
-    const container = await findMainContainer(name);
+    const container = await findPenContainer(name);
     const isSetUp = container !== undefined && record.image !== undefined;
     if (isSetUp && isContainerRunning(container)) return { ...inPen, containerId: container.id, record };
 
-    const { buildLogFile: logFile } = penPaths(name);
+    const { startLogFile: logFile } = penPaths(name);
     mkdirSync(dirname(logFile), { recursive: true });
     if (!isSetUp && !(await docker.hasImage(BASE_IMAGE))) {
         onProgress({ step: StartPenContainerStep.DownloadingImage });

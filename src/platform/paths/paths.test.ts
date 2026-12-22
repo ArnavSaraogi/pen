@@ -1,7 +1,15 @@
 import { homedir } from 'node:os';
 import { join } from 'node:path';
 import { afterEach, describe, expect, it } from 'vitest';
-import { buildsFolder, configFolder, expandHome, logFile, pensFolder, secretsFile, xdgStateFolder } from './paths.js';
+import {
+    configFolder,
+    expandHome,
+    logFile,
+    pensFolder,
+    secretsFile,
+    startLogsFolder,
+    xdgStateFolder,
+} from './paths.js';
 
 const saved = { ...process.env };
 afterEach(() => {
@@ -16,7 +24,7 @@ describe('paths', () => {
         expect(secretsFile()).toBe('/x/config/pen/secrets.json');
         expect(pensFolder()).toBe('/x/data/pen/pens');
         expect(logFile()).toBe('/x/state/pen/pen.log');
-        expect(buildsFolder()).toBe('/x/state/pen/builds');
+        expect(startLogsFolder()).toBe('/x/state/pen/start-logs');
     });
 
     it('falls back to the defaults when the variables are unset or relative', () => {

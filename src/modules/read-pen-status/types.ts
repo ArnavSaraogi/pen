@@ -1,4 +1,4 @@
-import type { PenContainer } from '../pen-docker-objects/index.js';
+import type { PenContainer } from '../pen-containers/index.js';
 import type { PenRecord } from '../pen-records/index.js';
 import type { UnsavedWork } from '../count-unsaved-work/index.js';
 

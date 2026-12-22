@@ -5,7 +5,6 @@ import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import * as git from '../../src/integrations/git/index.js';
 import { BASE_IMAGE, PEN_USER } from '../../src/modules/base-image/index.js';
 import type { Config } from '../../src/modules/config/index.js';
-import { PenLabel } from '../../src/modules/pen-docker-objects/index.js';
 import {
     cloneFolder,
     createPenRecord,
@@ -23,9 +22,9 @@ import {
 import {
     PLAYGROUND,
     PLAYGROUND_WORKSPACE,
-    deleteLabelled,
+    deleteContainers,
     inspectContainer,
-    listLabelled,
+    listContainerIds,
     makeDotfiles,
     useRealSecrets,
     useStubTools,
@@ -40,7 +39,7 @@ beforeAll(async () => {
     await useStubTools();
 });
 afterAll(() => {
-    for (const name of made) deleteLabelled(name);
+    for (const name of made) deleteContainers(name);
 });
 
 async function preparePen({ name, branch }: { name: string; branch: string }): Promise<PenRecord> {
@@ -85,10 +84,8 @@ describe('a pen with dotfiles', () => {
     }, 600_000);
 
     it('labels the container, and leaves it unprivileged', () => {
-        const [container] = listLabelled(name).containers;
-        expect(listLabelled(name).containers).toHaveLength(1);
-        const inspection = inspectContainer(container ?? '');
-        expect(inspection.Config.Labels[PenLabel.Main]).toBe('true');
+        expect(listContainerIds(name)).toEqual([started.containerId]);
+        const inspection = inspectContainer(started.containerId);
         expect(inspection.HostConfig.Privileged).toBe(false);
     });
 
@@ -139,8 +136,8 @@ describe('a pen with dotfiles', () => {
         expect(await runScript({ started, script: 'git config user.name || echo none' })).toBe('none');
     });
 
-    it('keeps the output in the build log, with tokens hidden', () => {
-        const log = readFileSync(penPaths(name).buildLogFile, 'utf8');
+    it('keeps the output in the start log, with tokens hidden', () => {
+        const log = readFileSync(penPaths(name).startLogFile, 'utf8');
         expect(log).toContain('docker run');
         expect(log).toContain('dotfiles installed');
         for (const token of tokenValues()) expect(log.includes(token)).toBe(false);
