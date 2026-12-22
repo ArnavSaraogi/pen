@@ -1,15 +1,29 @@
-import { listPenContainers } from '../pen-containers/index.js';
-import { listPenRecords } from '../pen-records/index.js';
-import { PenState, readPenStatus } from '../read-pen-status/index.js';
-import type { ListPensParams, ListPensResult } from './types.js';
+import { countPenUnsavedWork } from '../count-unsaved-work/index.js';
+import { hasClone, listPenRecords, type PenRecord } from '../pen-records/index.js';
+import { PenState, listPenStatuses } from '../pen-status/index.js';
+import type { ListPensParams, ListPensResult, ListedPen } from './types.js';
+
+async function readUnsavedWork(record: PenRecord): Promise<Pick<ListedPen, 'unsavedWork' | 'unsavedWorkProblem'>> {
+    if (!hasClone(record)) return { unsavedWork: undefined, unsavedWorkProblem: undefined };
+    try {
+        return { unsavedWork: await countPenUnsavedWork(record), unsavedWorkProblem: undefined };
+    } catch (error) {
+        const problem = error instanceof Error ? error.message : String(error);
+        return { unsavedWork: undefined, unsavedWorkProblem: problem };
+    }
+}
 
 export async function listPens({ isRemovedIncluded }: ListPensParams): Promise<ListPensResult> {
     const { records, unreadable } = listPenRecords();
     const sorted = [...records].sort((first, second) => first.created.localeCompare(second.created));
-    const containers = await listPenContainers();
-    const statuses = await Promise.all(
-        sorted.map((record) => readPenStatus({ record, container: containers.get(record.name) })),
+    const statuses = await listPenStatuses(sorted);
+    const listed = await Promise.all(
+        sorted.map(async (record, index) => ({
+            record,
+            state: statuses[index]?.state ?? PenState.Removed,
+            ...(await readUnsavedWork(record)),
+        })),
     );
-    const pens = statuses.filter((status) => isRemovedIncluded || status.state !== PenState.Removed);
-    return { pens, hiddenCount: statuses.length - pens.length, unreadable };
+    const pens = listed.filter((pen) => isRemovedIncluded || pen.state !== PenState.Removed);
+    return { pens, hiddenCount: listed.length - pens.length, unreadable };
 }

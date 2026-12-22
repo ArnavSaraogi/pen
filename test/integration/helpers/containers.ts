@@ -18,7 +18,7 @@ export function deleteContainers(name: string): void {
 }
 
 export function inspectContainer(id: string): {
-    Config: { Labels: Record<string, string>; Env: string[] };
+    Config: { Image: string; Labels: Record<string, string>; Env: string[] };
     HostConfig: { Privileged: boolean };
     Mounts: { Source: string; Destination: string; Name?: string }[];
 } {

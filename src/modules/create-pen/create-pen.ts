@@ -6,6 +6,7 @@ import { checkMachine } from '../base-image/index.js';
 import { readConfig } from '../config/index.js';
 import { PenDataPart, deletePenData } from '../delete-pen-data/index.js';
 import { checkPenName, cloneFolder, createPenRecord, isPenNameTaken, penPaths } from '../pen-records/index.js';
+import { runWithPenLock } from '../pen-lock/index.js';
 import { updateToolsOnceADay } from '../tools-volume/index.js';
 import { checkPenRunningLimit } from '../check-pen-running-limit/index.js';
 import { readClaudeToken, readGitHubToken, readSecrets } from '../secrets/index.js';
@@ -16,15 +17,13 @@ class InterruptedError extends Error {}
 
 const FAILED_CREATE_PARTS = [PenDataPart.Container, PenDataPart.Clone, PenDataPart.PenFolder];
 
-export async function createPen({
+async function createPenWithLock({
     repo,
     name,
     fromBranch,
     signal,
     onProgress,
 }: CreatePenParams): Promise<CreatePenResult> {
-    checkPenName(name);
-    checkMachine();
     if (isPenNameTaken(name)) {
         throw new PenError({
             message: `the name ${name} is already used on this machine.`,
@@ -85,4 +84,10 @@ export async function createPen({
         }
         throw error;
     }
+}
+
+export async function createPen(params: CreatePenParams): Promise<CreatePenResult> {
+    checkPenName(params.name);
+    checkMachine();
+    return runWithPenLock({ name: params.name, run: () => createPenWithLock(params) });
 }

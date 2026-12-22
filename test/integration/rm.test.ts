@@ -73,6 +73,15 @@ describe('pen rm', () => {
         expect(runPen('ls', '--all').stdout).toMatch(new RegExp(`${name}\\s+${PLAYGROUND}\\s+removed`));
     }, 120_000);
 
+    it('remembers the branch when --force stops Claude', async () => {
+        const other = pens.nameFor('rmf');
+        const open = await pens.createPen(other);
+        runGitInClone({ name: other, args: ['switch', '--quiet', 'main'] });
+        expect(runPen('rm', other, '--force').status).toBe(0);
+        await open.waitFor('PEN_EXIT=');
+        expect(findPenRecord(other)?.removedBranch).toBe('main');
+    }, 600_000);
+
     it('says so when the pen is already removed', () => {
         const result = runPen('rm', name);
         expect(result.status).toBe(0);

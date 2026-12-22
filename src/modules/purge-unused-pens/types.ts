@@ -1,12 +1,6 @@
-import type { PenRecord } from '../pen-records/index.js';
-
-export interface PurgeCandidate {
-    readonly record: PenRecord;
+export interface IsPurgeDueParams {
     readonly isRemoved: boolean;
-}
-
-export interface ChoosePensToPurgeParams {
-    readonly candidates: readonly PurgeCandidate[];
+    readonly lastUsed: string;
     readonly now: Date;
 }
 

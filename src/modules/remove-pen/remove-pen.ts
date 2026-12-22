@@ -2,10 +2,11 @@ import * as claude from '../../integrations/claude/index.js';
 import * as git from '../../integrations/git/index.js';
 import { PenError } from '../../platform/errors/index.js';
 import { writeLogEntry } from '../../platform/log/index.js';
-import { isClaudeRunning, stopClaude } from '../claude-in-pen/index.js';
+import { stopClaude } from '../claude-in-pen/index.js';
 import { PenDataPart, deletePenData } from '../delete-pen-data/index.js';
-import { findPenContainer, isContainerRunning } from '../pen-containers/index.js';
-import { cloneFolder, hasClone, readPenRecord, writePenRecord } from '../pen-records/index.js';
+import { runWithPenLock } from '../pen-lock/index.js';
+import { cloneFolder, hasClone, readPenRecord, updatePenRecord } from '../pen-records/index.js';
+import { PenState, readPenStatus } from '../pen-status/index.js';
 import { countPenUnsavedWork, type UnsavedWork } from '../count-unsaved-work/index.js';
 import { RemovePenOutcome, type RemovePenParams } from './types.js';
 
@@ -24,12 +25,11 @@ export function describeWorkAtRisk(work: UnsavedWork): string | undefined {
     return parts.length === 0 ? undefined : parts.join(', and ');
 }
 
-export async function removePen({ name, isForced, isPurged }: RemovePenParams): Promise<RemovePenOutcome> {
+async function removePenWithLock({ name, isForced, isPurged }: RemovePenParams): Promise<RemovePenOutcome> {
     const record = readPenRecord(name);
     const isCloned = hasClone(record);
-    const container = await findPenContainer(name);
-    const running = container !== undefined && isContainerRunning(container) ? container : undefined;
-    const isWorking = running !== undefined && (await isClaudeRunning(running.id));
+    const { state, runningContainerId } = await readPenStatus(record);
+    const isWorking = state === PenState.Active;
 
     let atRisk: string | undefined;
     if (isCloned) {
@@ -64,9 +64,9 @@ export async function removePen({ name, isForced, isPurged }: RemovePenParams): 
     let branch = record.removedBranch;
     if (isCloned && !isPurged) {
         branch = await git.findCurrentBranch(cloneFolder(record));
-        writePenRecord({ ...record, removedBranch: branch });
+        updatePenRecord({ name, changes: { removedBranch: branch } });
     }
-    if (isWorking) await stopClaude(running.id);
+    if (isWorking && runningContainerId !== undefined) await stopClaude(runningContainerId);
     await deletePenData({ name, parts: isPurged ? PURGE_PARTS : REMOVE_PARTS });
 
     const lost = [
@@ -81,4 +81,8 @@ export async function removePen({ name, isForced, isPurged }: RemovePenParams): 
     if (!isCloned) return RemovePenOutcome.AlreadyRemoved;
     writeLogEntry(`removed pen ${name}${branch === undefined ? '' : ` (on ${branch})`}${forced}`);
     return RemovePenOutcome.Removed;
+}
+
+export function removePen(params: RemovePenParams): Promise<RemovePenOutcome> {
+    return runWithPenLock({ name: params.name, run: () => removePenWithLock(params) });
 }

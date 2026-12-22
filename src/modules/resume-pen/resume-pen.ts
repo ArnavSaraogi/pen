@@ -4,11 +4,11 @@ import * as git from '../../integrations/git/index.js';
 import * as github from '../../integrations/github/index.js';
 import { PenError } from '../../platform/errors/index.js';
 import { writeLogEntry } from '../../platform/log/index.js';
-import { isClaudeRunning } from '../claude-in-pen/index.js';
 import { readConfig } from '../config/index.js';
 import { PenDataPart, deletePenData } from '../delete-pen-data/index.js';
-import { findPenContainer, isContainerRunning } from '../pen-containers/index.js';
-import { cloneFolder, hasClone, penPaths, readPenRecord, writePenRecord } from '../pen-records/index.js';
+import { runWithPenLock } from '../pen-lock/index.js';
+import { cloneFolder, hasClone, penPaths, readPenRecord, updatePenRecord } from '../pen-records/index.js';
+import { PenState, readPenStatus } from '../pen-status/index.js';
 import { updateToolsOnceADay } from '../tools-volume/index.js';
 import { checkPenRunningLimit } from '../check-pen-running-limit/index.js';
 import { readClaudeToken, readGitHubToken, readSecrets } from '../secrets/index.js';
@@ -30,22 +30,21 @@ export async function determineBranchToResume({
     return { branch: record.startBranch, goneBranch: wanted };
 }
 
-export async function resumePen({ name, onProgress }: ResumePenParams): Promise<StartedContainer> {
+async function prepareToResume({ name, onProgress }: ResumePenParams): Promise<StartedContainer> {
     const record = readPenRecord(name);
     const secrets = readSecrets();
     const token = readGitHubToken(secrets);
     readClaudeToken(secrets);
     const config = readConfig();
 
-    const container = await findPenContainer(name);
-    const isRunning = container !== undefined && isContainerRunning(container);
-    if (isRunning && (await isClaudeRunning(container.id))) {
+    const { state, runningContainerId } = await readPenStatus(record);
+    if (state === PenState.Active) {
         throw new PenError({
             message: `${claude.NAME} is already open for ${name} in another terminal.`,
             hint: `Switch to that terminal. To stop ${claude.NAME} from here instead, run \`pen stop ${name} --force\`.`,
         });
     }
-    if (!isRunning) await checkPenRunningLimit({ config, name });
+    if (runningContainerId === undefined) await checkPenRunningLimit({ config, name });
 
     if (!hasClone(record)) {
         const { branch, goneBranch } = await determineBranchToResume({ token, record });
@@ -56,16 +55,14 @@ export async function resumePen({ name, onProgress }: ResumePenParams): Promise<
         mkdirSync(penPaths(name).cloneParentFolder, { recursive: true });
         onProgress({ step: ResumePenStep.Cloning, repo: record.repo, branch });
         await git.cloneRepository({ token, repo: record.repo, branch, folder: cloneFolder(record) });
+        updatePenRecord({ name, changes: { removedBranch: undefined } });
         writeLogEntry(`cloned ${record.repo} (${branch}) again for pen ${name}`);
     }
 
     await updateToolsOnceADay({ githubToken: token, onProgress });
-    const started = await startPenContainer({
-        record: { ...record, removedBranch: undefined },
-        config,
-        secrets,
-        onProgress,
-    });
-    writePenRecord(started.record);
-    return started;
+    return startPenContainer({ record, config, secrets, onProgress });
+}
+
+export function resumePen(params: ResumePenParams): Promise<StartedContainer> {
+    return runWithPenLock({ name: params.name, run: () => prepareToResume(params) });
 }

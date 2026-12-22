@@ -1,7 +1,7 @@
 import { existsSync, mkdirSync, readFileSync, rmSync, utimesSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { beforeEach, describe, expect, it } from 'vitest';
-import { cloneFolder, createPenRecord, penPaths, writePenRecord } from '../../src/modules/pen-records/index.js';
+import { cloneFolder, createPenRecord, penPaths, updatePenRecord } from '../../src/modules/pen-records/index.js';
 import { logFile, xdgStateFolder } from '../../src/platform/paths/index.js';
 import { PLAYGROUND, runPen, useRealSecrets } from './helpers/index.js';
 
@@ -10,7 +10,7 @@ const marker = (): string => join(xdgStateFolder(), 'pruned');
 
 function makePen({ name, daysAgo, isCloned }: { name: string; daysAgo: number; isCloned: boolean }): void {
     const record = createPenRecord({ name, repo: PLAYGROUND, startBranch: 'main' });
-    writePenRecord({ ...record, lastUsed: new Date(Date.now() - daysAgo * DAY_MS).toISOString() });
+    updatePenRecord({ name, changes: { lastUsed: new Date(Date.now() - daysAgo * DAY_MS).toISOString() } });
     mkdirSync(join(penPaths(name).claudeFolder, 'projects'), { recursive: true });
     mkdirSync(dirname(penPaths(name).startLogFile), { recursive: true });
     writeFileSync(penPaths(name).startLogFile, 'start output\n');

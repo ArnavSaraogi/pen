@@ -1,5 +1,5 @@
 import { listPens } from '../../modules/list-pens/index.js';
-import { PenState } from '../../modules/read-pen-status/index.js';
+import { PenState } from '../../modules/pen-status/index.js';
 import { describeUnsavedWork } from '../../modules/count-unsaved-work/index.js';
 import { ExitCode } from '../../platform/errors/index.js';
 import { formatTable, formatTimeAgo, printMessage, printResult } from '../terminal/index.js';
@@ -7,8 +7,8 @@ import type { Command, FormatPenRowParams } from './types.js';
 
 const HEADINGS = ['NAME', 'REPO', 'STATE', 'WORK', 'LAST USED'];
 
-export function formatPenRow({ status, now }: FormatPenRowParams): readonly string[] {
-    const { record, state, unsavedWork, unsavedWorkProblem } = status;
+export function formatPenRow({ pen, now }: FormatPenRowParams): readonly string[] {
+    const { record, state, unsavedWork, unsavedWorkProblem } = pen;
     let work = '-';
     if (unsavedWork !== undefined) work = describeUnsavedWork(unsavedWork);
     else if (unsavedWorkProblem !== undefined) work = "couldn't count";
@@ -34,7 +34,7 @@ export const lsCommand: Command = {
         if (pens.length === 0 && hiddenCount === 0) printMessage('No pens yet. Make one with `pen new <repo> <name>`.');
         if (pens.length > 0) {
             const now = new Date();
-            printResult(formatTable([HEADINGS, ...pens.map((status) => formatPenRow({ status, now }))]).join('\n'));
+            printResult(formatTable([HEADINGS, ...pens.map((pen) => formatPenRow({ pen, now }))]).join('\n'));
         }
         if (hiddenCount > 0) {
             printMessage(`${hiddenCount} removed pen${hiddenCount === 1 ? '' : 's'} hidden (\`pen ls --all\`)`);

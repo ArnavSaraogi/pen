@@ -1,7 +1,8 @@
 import { PenError } from '../../platform/errors/index.js';
 import { readConfig } from '../config/index.js';
-import { findPenContainer, isContainerRunning } from '../pen-containers/index.js';
-import { hasClone, markPenUsed, readPenRecord } from '../pen-records/index.js';
+import { runWithPenLock } from '../pen-lock/index.js';
+import { markPenUsed, readPenRecord } from '../pen-records/index.js';
+import { PenState, readPenStatus } from '../pen-status/index.js';
 import { installMissingTools } from '../tools-volume/index.js';
 import { runInPen } from '../run-in-pen/index.js';
 import { findGitHubToken, readSecrets } from '../secrets/index.js';
@@ -16,22 +17,26 @@ const SHELL_SCRIPT = [
 ].join('\n');
 
 export async function openPenShell({ name, onProgress }: OpenPenShellParams): Promise<number> {
-    const record = readPenRecord(name);
-    if (!hasClone(record)) {
-        throw new PenError({
-            message: `${name} is removed.`,
-            hint: `Run \`pen resume ${name}\` to bring it back.`,
-        });
-    }
-    const config = readConfig();
-    const secrets = readSecrets();
-    const container = await findPenContainer(name);
-    if (container === undefined || !isContainerRunning(container)) {
-        await installMissingTools({ githubToken: findGitHubToken(secrets), onProgress });
-    }
-    const started = await startPenContainer({ record, config, secrets, onProgress });
+    const started = await runWithPenLock({
+        name,
+        run: async () => {
+            const record = readPenRecord(name);
+            const { state } = await readPenStatus(record);
+            if (state === PenState.Removed) {
+                throw new PenError({
+                    message: `${name} is removed.`,
+                    hint: `Run \`pen resume ${name}\` to bring it back.`,
+                });
+            }
+            const secrets = readSecrets();
+            if (state === PenState.Stopped) {
+                await installMissingTools({ githubToken: findGitHubToken(secrets), onProgress });
+            }
+            return startPenContainer({ record, config: readConfig(), secrets, onProgress });
+        },
+    });
 
-    markPenUsed(started.record);
+    markPenUsed(name);
     try {
         const output = await runInPen({
             target: started,
@@ -41,6 +46,6 @@ export async function openPenShell({ name, onProgress }: OpenPenShellParams): Pr
         });
         return output.exitCode;
     } finally {
-        markPenUsed(started.record);
+        markPenUsed(name);
     }
 }
