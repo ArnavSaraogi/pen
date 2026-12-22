@@ -43,7 +43,7 @@ export async function readPenStatus({ record, container }: ReadPenStatusParams):
     let unsavedWorkProblem: string | undefined;
     if (isCloned) {
         try {
-            unsavedWork = await countPenUnsavedWork({ record, container });
+            unsavedWork = await countPenUnsavedWork(record);
         } catch (error) {
             unsavedWorkProblem = error instanceof Error ? error.message : String(error);
         }

@@ -9,6 +9,7 @@ import {
     OpenClaudeStep,
     openClaude,
 } from '../../src/modules/claude-in-pen/index.js';
+import { PEN_USER } from '../../src/modules/base-image/index.js';
 import { cloneFolder, createPenRecord, penPaths } from '../../src/modules/pen-records/index.js';
 import { HELPER_PATH } from '../../src/modules/tools-volume/index.js';
 import { runInPen } from '../../src/modules/run-in-pen/index.js';
@@ -70,7 +71,7 @@ describe('opening Claude (the stub) in a pen', () => {
             '--settings',
             '{"skipDangerousModePermissionPrompt":true}',
         ]);
-        expect(call?.env.CLAUDE_CONFIG_DIR).toBe('/home/node/.claude');
+        expect(call?.env.CLAUDE_CONFIG_DIR).toBe(`${PEN_USER.home}/.claude`);
         expect(call?.env.DISABLE_AUTOUPDATER).toBe('1');
         expect(call?.env.GH_TOKEN).toBe('[set]');
     }, 120_000);
@@ -89,8 +90,7 @@ describe('opening Claude (the stub) in a pen', () => {
 
     it('refuses to open a second Claude, and the helper can tell it runs and stop it', async () => {
         const background = runInPen({
-            pen: started.record,
-            environment: started.environment,
+            target: started,
             command: ['sh', '-c', `nohup ${HELPER_PATH} run sleep 60 >/dev/null 2>&1 &`],
         });
         await background;

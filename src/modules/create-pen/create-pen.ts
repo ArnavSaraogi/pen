@@ -2,6 +2,7 @@ import * as git from '../../integrations/git/index.js';
 import * as github from '../../integrations/github/index.js';
 import { PenError } from '../../platform/errors/index.js';
 import { writeLogEntry } from '../../platform/log/index.js';
+import { checkMachine } from '../base-image/index.js';
 import { readConfig } from '../config/index.js';
 import { PenDataPart, deletePenData } from '../delete-pen-data/index.js';
 import { checkPenName, cloneFolder, createPenRecord, isPenNameTaken, penPaths } from '../pen-records/index.js';
@@ -10,9 +11,6 @@ import { checkPenRunningLimit } from '../check-pen-running-limit/index.js';
 import { readClaudeToken, readGitHubToken, readSecrets } from '../secrets/index.js';
 import { startPenContainer } from '../start-pen-container/index.js';
 import { CreatePenOutcome, CreatePenStep, type CreatePenParams, type CreatePenResult } from './types.js';
-
-/** Where the devcontainer CLI looks for a repo config. */
-const CONFIG_FILES = ['.devcontainer/devcontainer.json', '.devcontainer.json'];
 
 class InterruptedError extends Error {}
 
@@ -31,6 +29,7 @@ export async function createPen({
     onProgress,
 }: CreatePenParams): Promise<CreatePenResult> {
     checkPenName(name);
+    checkMachine();
     if (isPenNameTaken(name)) {
         throw new PenError({
             message: `the name ${name} is already used on this machine.`,
@@ -52,19 +51,6 @@ export async function createPen({
             hint: 'Check the branch name, or leave out --from to start from the default branch.',
         });
     }
-    let hasConfig = false;
-    for (const path of CONFIG_FILES) {
-        if (await github.hasFile({ token, repo: repository.fullName, branch, path })) {
-            hasConfig = true;
-            break;
-        }
-    }
-    if (!hasConfig) {
-        throw new PenError({
-            message: `${repository.fullName} has no devcontainer config on ${branch}.`,
-            hint: "pen needs .devcontainer/devcontainer.json or .devcontainer.json in the repo; see the examples in pen's README.",
-        });
-    }
     await checkPenRunningLimit({ config, name });
 
     const record = createPenRecord({ name, repo: repository.fullName, startBranch: branch });
@@ -77,7 +63,7 @@ export async function createPen({
         stopIfInterrupted();
         await updateToolsOnceADay({ githubToken: token, onProgress });
         stopIfInterrupted();
-        const started = await startPenContainer({ record, config, secrets, onProgress });
+        const started = await startPenContainer({ record, config, secrets, signal, onProgress });
         stopIfInterrupted();
         writeLogEntry(`created pen ${name} from ${repository.fullName} (${branch})`);
         return { outcome: CreatePenOutcome.Created, started };

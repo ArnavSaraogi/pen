@@ -2,6 +2,7 @@ import { spawnSync, type SpawnSyncReturns } from 'node:child_process';
 import { existsSync, readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import { BASE_IMAGE, PEN_USER } from '../../src/modules/base-image/index.js';
 import { isClaudeRunning } from '../../src/modules/claude-in-pen/index.js';
 import {
     findMainContainer,
@@ -82,7 +83,7 @@ describe('pen new', () => {
         terminal = openPenTerminal({ name, args: ['new', PLAYGROUND, name, '--from', 'simple'] });
         const screen = await terminal.waitFor('stub claude is open');
         expect(screen).toContain(`cloning ${PLAYGROUND} (simple)`);
-        expect(screen).toContain('building the container');
+        expect(screen).toContain('starting the container...');
         expect(screen).toContain('starting Claude...');
 
         const [call] = readStubCalls(name);
@@ -94,7 +95,7 @@ describe('pen new', () => {
         expect(call?.tty).toBe(true);
         expect(call?.cwd).toBe(PLAYGROUND_WORKSPACE);
         expect(call?.env).toMatchObject({
-            CLAUDE_CONFIG_DIR: '/home/node/.claude',
+            CLAUDE_CONFIG_DIR: `${PEN_USER.home}/.claude`,
             DISABLE_AUTOUPDATER: '1',
             GH_TOKEN: '[set]',
         });
@@ -105,7 +106,7 @@ describe('pen new', () => {
             name,
             repo: PLAYGROUND,
             startBranch: 'simple',
-            image: `pen-${name}`,
+            image: BASE_IMAGE,
         });
         expect(readFileSync(logFile(), 'utf8')).toContain(`created pen ${name} from ${PLAYGROUND} (simple)`);
         expect(await isClaudeRunningIn(name)).toBe(true);
@@ -155,13 +156,12 @@ describe('pen new when a step fails', () => {
     it('shows the error and the build log, and deletes what it made', () => {
         const name = `test-fail-${suffix}`;
         made.push(name);
-        const dotfiles = makeDotfiles();
-        writeFileSync(join(dotfiles, 'install.sh'), '#!/bin/sh\necho "dotfiles going wrong"\nexit 3\n');
+        const dotfiles = makeDotfiles('echo "dotfiles going wrong"\nexit 3');
         writeFileSync(configFile(), JSON.stringify({ dotfiles: { path: dotfiles } }));
         try {
             const result = runPen('new', PLAYGROUND, name, '--from', 'simple');
             expect(result.status).toBe(1);
-            expect(result.stderr).toContain('building the container failed');
+            expect(result.stderr).toContain('starting the container failed');
             expect(result.stderr).toContain(penPaths(name).buildLogFile);
             expect(readFileSync(penPaths(name).buildLogFile, 'utf8')).toContain('dotfiles going wrong');
             expect(existsSync(penPaths(name).penFolder)).toBe(false);
@@ -175,13 +175,18 @@ describe('pen new when a step fails', () => {
 describe('pen new interrupted', () => {
     it('leaves the pen for pen resume when Ctrl-C is pressed', async () => {
         const name = `test-int-${suffix}`;
-        const terminal = openPenTerminal({ name, args: ['new', PLAYGROUND, name] });
-        await terminal.waitFor('building the container');
-        terminal.pressKeys('C-c');
-        const screen = await terminal.waitFor('PEN_EXIT=');
-        expect(screen).toContain(`Run \`pen resume ${name}\` to finish it`);
-        expect(screen).toContain('PEN_EXIT=130');
-        expect(findPenRecord(name)?.name).toBe(name);
-        expect(readFileSync(logFile(), 'utf8')).toContain(`pen new for ${name} was interrupted`);
+        writeFileSync(configFile(), JSON.stringify({ dotfiles: { path: makeDotfiles('sleep 60') } }));
+        try {
+            const terminal = openPenTerminal({ name, args: ['new', PLAYGROUND, name] });
+            await terminal.waitFor('installing your dotfiles...');
+            terminal.pressKeys('C-c');
+            const screen = await terminal.waitFor('PEN_EXIT=');
+            expect(screen).toContain(`Run \`pen resume ${name}\` to finish it`);
+            expect(screen).toContain('PEN_EXIT=130');
+            expect(findPenRecord(name)?.name).toBe(name);
+            expect(readFileSync(logFile(), 'utf8')).toContain(`pen new for ${name} was interrupted`);
+        } finally {
+            writeFileSync(configFile(), '{}');
+        }
     }, 600_000);
 });

@@ -1,6 +1,7 @@
 import { execFileSync } from 'node:child_process';
 import { randomBytes } from 'node:crypto';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import { BASE_IMAGE, PEN_USER } from '../../src/modules/base-image/index.js';
 import {
     HELPER_VERSION,
     TOOLS_UPDATE_JOB,
@@ -18,7 +19,6 @@ import { useRealSecrets } from './helpers.js';
 const volume = `pen-tools-test-${randomBytes(4).toString('hex')}`;
 const foreign = `${volume}-foreign`;
 
-const PEN_IMAGE = 'mcr.microsoft.com/devcontainers/javascript-node:22-bookworm';
 const onProgress = (): void => undefined;
 
 let githubToken: string | undefined;
@@ -38,12 +38,12 @@ function runInPen(command: string): string {
             'run',
             '--rm',
             '-u',
-            'node',
+            PEN_USER.name,
             '--label',
             `${TOOLS_LABEL}=true`,
             '--mount',
             `type=volume,source=${volume},target=${TOOLS_FOLDER}`,
-            PEN_IMAGE,
+            BASE_IMAGE,
             'sh',
             '-c',
             command,

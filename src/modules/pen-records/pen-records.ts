@@ -45,6 +45,11 @@ export function cloneFolder(record: Pick<PenRecord, 'name' | 'repo'>): string {
     return join(penPaths(record.name).cloneParentFolder, repoName(record.repo));
 }
 
+/** Where the clone is inside the pen's container. */
+export function workspaceFolder(record: Pick<PenRecord, 'repo'>): string {
+    return `/workspaces/${repoName(record.repo)}`;
+}
+
 export function hasClone(record: Pick<PenRecord, 'name' | 'repo'>): boolean {
     return existsSync(join(cloneFolder(record), '.git'));
 }

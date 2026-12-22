@@ -77,7 +77,7 @@ describe('pen prune', () => {
         makePen({ name: 'named-old', daysAgo: 60, isCloned: false });
         const result = runPen('rm', 'named-old');
         expect(result.status).toBe(0);
-        expect(result.stdout).toContain('named-old is already removed.');
+        expect(result.stdout).toContain('named-old is already removed (chats kept)');
         expect(existsSync(penPaths('named-old').penFolder)).toBe(true);
     });
 });

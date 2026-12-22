@@ -7,12 +7,16 @@ import { runInPen } from '../run-in-pen/index.js';
 import { OpenClaudeStep, type OpenClaudeParams } from './types.js';
 
 export async function isClaudeRunning(containerId: string): Promise<boolean> {
-    const output = await docker.runInContainer({ containerId, command: [HELPER_PATH, 'status'] });
+    const output = await docker.runInContainer({
+        containerId,
+        command: [HELPER_PATH, 'status'],
+        isFailureAllowed: true,
+    });
     return output.exitCode === 0;
 }
 
 export async function stopClaude(containerId: string): Promise<void> {
-    const output = await docker.runInContainer({ containerId, command: [HELPER_PATH, 'stop'] });
+    const output = await docker.runInContainer({ containerId, command: [HELPER_PATH, 'stop'], isFailureAllowed: true });
     if (output.exitCode !== 0) {
         throw new PenError({
             message: `couldn't stop ${claude.NAME} in the container: ${output.stderr.trim() || `exit code ${output.exitCode}`}`,
@@ -23,7 +27,7 @@ export async function stopClaude(containerId: string): Promise<void> {
 
 /** Docker doesn't stop a process in the container when its client goes away. */
 export async function openClaude({ started, chatMode, signal, onProgress }: OpenClaudeParams): Promise<number> {
-    const { record, containerId, workspaceFolder, environment } = started;
+    const { record, containerId, workspaceFolder } = started;
     let mode = chatMode;
     if (
         mode !== claude.ChatMode.New &&
@@ -31,36 +35,27 @@ export async function openClaude({ started, chatMode, signal, onProgress }: Open
     ) {
         mode = claude.ChatMode.New;
     }
+    if (signal.aborted) return ExitCode.Interrupted;
     onProgress({ step: OpenClaudeStep.Opening });
     markPenUsed(record);
 
-    let stopped: Promise<number> | undefined;
-    let onAbort: (() => void) | undefined;
-    const stopOnAbort = new Promise<number>((resolve) => {
-        onAbort = (): void => {
-            stopped ??= stopClaude(containerId).then(
-                () => ExitCode.Interrupted,
-                () => ExitCode.Interrupted,
-            );
-            resolve(stopped);
-        };
-    });
-    if (onAbort !== undefined) {
-        if (signal.aborted) onAbort();
-        else signal.addEventListener('abort', onAbort, { once: true });
-    }
+    let stopping: Promise<void> | undefined;
+    const stopOnAbort = (): void => {
+        stopping = stopClaude(containerId).catch(() => undefined);
+    };
+    signal.addEventListener('abort', stopOnAbort, { once: true });
     try {
-        const claudeExit = runInPen({
-            pen: record,
-            environment,
+        const { exitCode } = await runInPen({
+            target: started,
             command: [HELPER_PATH, 'run', `${TOOLS_BIN_FOLDER}/${claude.PROGRAM}`, ...claude.formatArguments(mode)],
             isInteractive: true,
             isFailureAllowed: true,
-        }).then((output) => output.exitCode);
-        // The devcontainer exec can linger after Claude stops.
-        claudeExit.catch(() => undefined);
-        const exitCode = await Promise.race([claudeExit, stopOnAbort]);
-        if (exitCode === HELPER_ALREADY_RUNNING && stopped === undefined) {
+        });
+        if (stopping !== undefined) {
+            await stopping;
+            return ExitCode.Interrupted;
+        }
+        if (exitCode === HELPER_ALREADY_RUNNING) {
             throw new PenError({
                 message: `${claude.NAME} is already open for ${record.name} in another terminal.`,
                 hint: `Switch to that terminal. To stop ${claude.NAME} from here instead, run \`pen stop ${record.name} --force\`.`,
@@ -68,7 +63,7 @@ export async function openClaude({ started, chatMode, signal, onProgress }: Open
         }
         return exitCode;
     } finally {
-        if (onAbort !== undefined) signal.removeEventListener('abort', onAbort);
+        signal.removeEventListener('abort', stopOnAbort);
         markPenUsed(record);
     }
 }

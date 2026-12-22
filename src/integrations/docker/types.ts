@@ -110,7 +110,26 @@ export enum InspectedKind {
     Container = 'container',
 }
 
+export interface RunContainerParams {
+    readonly name: string;
+    readonly image: string;
+    readonly user: string;
+    readonly labels: Labels;
+    readonly mounts: readonly Mount[];
+    readonly logFile: string;
+}
+
+export interface StartContainerParams {
+    readonly containerId: string;
+    readonly logFile: string;
+}
+
 export interface RunInContainerParams {
     readonly containerId: string;
     readonly command: readonly string[];
+    readonly environment?: Readonly<Record<string, string>>;
+    readonly workingFolder?: string;
+    readonly isInteractive?: boolean;
+    readonly isFailureAllowed?: boolean;
+    readonly logFile?: string;
 }

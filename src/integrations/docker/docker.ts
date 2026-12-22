@@ -16,9 +16,11 @@ import {
     type ListContainersParams,
     type Mount,
     type ReadComposeModelParams,
+    type RunContainerParams,
     type RunHelperContainerParams,
     type RunInContainerParams,
     type RunScriptInImageParams,
+    type StartContainerParams,
     type Versions,
 } from './types.js';
 
@@ -245,8 +247,78 @@ export async function runScriptInImage({ image, labels, script, args }: RunScrip
     return output.stdout;
 }
 
-export function runInContainer({ containerId, command }: RunInContainerParams): Promise<ProgramOutput> {
-    return runProgram({ program: Program.Docker, args: ['exec', containerId, ...command], isFailureAllowed: true });
+export async function hasImage(image: string): Promise<boolean> {
+    const output = await runProgram({ program: Program.Docker, args: ['images', '--quiet', image] });
+    return output.stdout.trim() !== '';
+}
+
+/** Docker draws its download progress only when it has the terminal. */
+export async function pullImage(image: string): Promise<void> {
+    await runProgram({ program: Program.Docker, args: ['pull', image], isInteractive: true });
+}
+
+export async function runContainer({
+    name,
+    image,
+    user,
+    labels,
+    mounts,
+    logFile,
+}: RunContainerParams): Promise<string> {
+    const output = await runProgram({
+        program: Program.Docker,
+        args: [
+            'run',
+            '--detach',
+            '--init',
+            '--name',
+            name,
+            '--user',
+            user,
+            ...formatLabelArguments(labels),
+            ...mounts.flatMap((mount) => ['--mount', formatMountArgument(mount)]),
+            image,
+            'sleep',
+            'infinity',
+        ],
+        logFile,
+    });
+    return output.stdout.trim();
+}
+
+export async function startContainer({ containerId, logFile }: StartContainerParams): Promise<void> {
+    await runProgram({ program: Program.Docker, args: ['start', containerId], logFile });
+}
+
+/** Docker's own default for TERM has only 8 colors. */
+function listTerminalArguments(): readonly string[] {
+    if (!process.stdin.isTTY) return ['--interactive'];
+    return ['--interactive', '--tty', '--env', 'TERM=xterm-256color', '--env', 'COLORTERM'];
+}
+
+/** An `--env` with only a name takes its value from Docker's environment, which keeps tokens off the command line. */
+export function runInContainer({
+    containerId,
+    command,
+    environment = {},
+    workingFolder,
+    isInteractive = false,
+    ...options
+}: RunInContainerParams): Promise<ProgramOutput> {
+    return runProgram({
+        program: Program.Docker,
+        args: [
+            'exec',
+            ...(isInteractive ? listTerminalArguments() : []),
+            ...Object.keys(environment).flatMap((name) => ['--env', name]),
+            ...(workingFolder === undefined ? [] : ['--workdir', workingFolder]),
+            containerId,
+            ...command,
+        ],
+        env: environment,
+        isInteractive,
+        ...options,
+    });
 }
 
 async function listObjectIds({

@@ -1,25 +1,15 @@
 import * as claude from '../../integrations/claude/index.js';
-import * as devcontainer from '../../integrations/devcontainer/index.js';
+import * as docker from '../../integrations/docker/index.js';
 import * as git from '../../integrations/git/index.js';
 import type { ProgramOutput } from '../../platform/run-program/index.js';
-import { generatedConfigFile } from '../generated-config/index.js';
-import { composeProjectName, mainContainerLabels } from '../pen-docker-objects/index.js';
-import { cloneFolder } from '../pen-records/index.js';
+import { PEN_USER } from '../base-image/index.js';
 import { TOOLS_BIN_FOLDER } from '../tools-volume/index.js';
-import type { DeterminePenEnvironmentParams, PenReference, RunInPenParams } from './types.js';
+import type { DeterminePenEnvironmentParams, RunInPenParams } from './types.js';
 
-export function penDevcontainerTarget(pen: PenReference): devcontainer.Target {
-    return {
-        workspaceFolder: cloneFolder(pen),
-        overrideConfigFile: generatedConfigFile(pen.name),
-        idLabels: mainContainerLabels(pen.name),
-        composeProjectName: composeProjectName(pen.name),
-    };
-}
+const RUN_WITH_TOOLS_ON_PATH = `PATH="${TOOLS_BIN_FOLDER}:$PATH"; export PATH; exec "$@"`;
 
 export async function determinePenEnvironment({
     secrets,
-    home,
     dotfiles,
 }: DeterminePenEnvironmentParams): Promise<Readonly<Record<string, string>>> {
     const identity = dotfiles === undefined ? await git.findHostIdentity() : undefined;
@@ -33,25 +23,16 @@ export async function determinePenEnvironment({
     return {
         ...secrets,
         ...git.credentialEnvironment({ token: undefined, extraSettings: identitySettings }),
-        ...claude.environment(home),
+        ...claude.environment(PEN_USER.home),
     };
 }
 
-export function runInPen({
-    pen,
-    environment,
-    command,
-    isInteractive,
-    isFailureAllowed,
-    logFile,
-}: RunInPenParams): Promise<ProgramOutput> {
-    return devcontainer.runInContainer({
-        target: penDevcontainerTarget(pen),
-        command,
-        environment,
-        pathFolders: [TOOLS_BIN_FOLDER],
-        ...(isInteractive === undefined ? {} : { isInteractive }),
-        ...(isFailureAllowed === undefined ? {} : { isFailureAllowed }),
-        ...(logFile === undefined ? {} : { logFile }),
+export function runInPen({ target, command, ...options }: RunInPenParams): Promise<ProgramOutput> {
+    return docker.runInContainer({
+        containerId: target.containerId,
+        workingFolder: target.workspaceFolder,
+        environment: target.environment,
+        command: ['sh', '-c', RUN_WITH_TOOLS_ON_PATH, 'pen', ...command],
+        ...options,
     });
 }

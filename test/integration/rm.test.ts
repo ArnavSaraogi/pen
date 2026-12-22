@@ -33,10 +33,12 @@ function runPen(...args: string[]): SpawnSyncReturns<string> {
     return spawnSync('node', [PEN, ...args], { encoding: 'utf8' });
 }
 
-async function createPen({ name, fromBranch }: { name: string; fromBranch?: string }): Promise<Terminal> {
+async function createPen(name: string): Promise<Terminal> {
     made.push(name);
-    const from = fromBranch === undefined ? [] : ['--from', fromBranch];
-    const terminal = openTerminal({ session: `pen-test-${name}`, penArgs: ['new', PLAYGROUND, name, ...from] });
+    const terminal = openTerminal({
+        session: `pen-test-${name}`,
+        penArgs: ['new', PLAYGROUND, name, '--from', 'simple'],
+    });
     terminals.push(terminal);
     await terminal.waitFor('stub claude is open');
     return terminal;
@@ -57,7 +59,7 @@ describe('pen rm', () => {
     let claude: Terminal;
 
     it("won't remove a pen while Claude is working in it", async () => {
-        claude = await createPen({ name, fromBranch: 'simple' });
+        claude = await createPen(name);
         const result = runPen('rm', name);
         expect(result.status).toBe(1);
         expect(result.stderr).toContain(`Claude is working in ${name}.`);
@@ -132,22 +134,4 @@ describe('pen rm', () => {
         expect(again.status).toBe(1);
         expect(again.stderr).toContain('pen ls --all');
     });
-});
-
-describe('pen rm with Compose', () => {
-    it("deletes the services' containers, volumes and network too", async () => {
-        const name = `test-rmc-${suffix}`;
-        const claude = await createPen({ name });
-        const before = listLabelled(name);
-        expect(before.containers.length).toBe(2);
-        expect(before.volumes.length).toBeGreaterThanOrEqual(1);
-        expect(before.networks.length).toBeGreaterThanOrEqual(1);
-        claude.close();
-        await waitUntilClaudeStops(name);
-
-        const result = runPen('rm', name);
-        expect(result.stderr).toBe('');
-        expect(result.status).toBe(0);
-        expect(listLabelled(name)).toEqual(NOTHING);
-    }, 600_000);
 });

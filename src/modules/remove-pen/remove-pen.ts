@@ -34,7 +34,7 @@ export async function removePen({ name, isForced, isPurged }: RemovePenParams): 
     let atRisk: string | undefined;
     if (isCloned) {
         try {
-            atRisk = describeWorkAtRisk(await countPenUnsavedWork({ record, container }));
+            atRisk = describeWorkAtRisk(await countPenUnsavedWork(record));
         } catch (error) {
             const reason = error instanceof Error ? error.message : String(error);
             if (!isForced) {

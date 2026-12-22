@@ -14,7 +14,7 @@ function readPlayground(): string {
     const repo = process.env.PEN_PLAYGROUND;
     if (repo === undefined || repo === '') {
         throw new Error(
-            'integration tests need PEN_PLAYGROUND=owner/repo: a GitHub repo your token can reach, with a `main` branch set up like examples/compose and a `simple` branch set up like examples/image.',
+            'integration tests need PEN_PLAYGROUND=owner/repo: a GitHub repo your token can reach, with a `main` branch, and a `simple` branch where `npm test` passes.',
         );
     }
     return repo;
@@ -104,12 +104,11 @@ export async function useStubTools(): Promise<string> {
     return volume;
 }
 
-export function makeDotfiles(): string {
+const INSTALL_DOTFILES = 'echo installed >> "$HOME/.dotfiles-installs"\necho "dotfiles installed"';
+
+export function makeDotfiles(installScript = INSTALL_DOTFILES): string {
     const folder = mkdtempSync(join(tmpdir(), 'pen-dotfiles-'));
-    writeFileSync(
-        join(folder, 'install.sh'),
-        '#!/bin/sh\necho installed >> "$HOME/.dotfiles-installs"\necho "dotfiles installed"\n',
-    );
+    writeFileSync(join(folder, 'install.sh'), `#!/bin/sh\n${installScript}\n`);
     chmodSync(join(folder, 'install.sh'), 0o755);
     return folder;
 }
@@ -150,7 +149,7 @@ export function deleteLabelled(name: string): void {
 
 export function inspectContainer(id: string): {
     Config: { Labels: Record<string, string>; Env: string[] };
-    Image: string;
+    HostConfig: { Privileged: boolean };
     Mounts: { Source: string; Destination: string; Name?: string }[];
 } {
     const [inspection] = JSON.parse(runDocker('inspect', id)) as ReturnType<typeof inspectContainer>[];
