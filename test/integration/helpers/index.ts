@@ -4,6 +4,8 @@ export {
     isClaudeRunningInPen,
     listContainerIds,
     runDocker,
+    runScript,
+    startPen,
     waitUntilClaudeStops,
 } from './containers.js';
 export {

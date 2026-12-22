@@ -1,8 +1,8 @@
-import { existsSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { findPenContainer } from '../../src/modules/pen-containers/index.js';
-import { cloneFolder, findPenRecord, penPaths } from '../../src/modules/pen-records/index.js';
+import { cloneFolder, createPenRecord, findPenRecord, penPaths } from '../../src/modules/pen-records/index.js';
 import {
     PLAYGROUND,
     PLAYGROUND_WORKSPACE,
@@ -61,6 +61,17 @@ describe('pen rm', () => {
         expect(listContainerIds(name)).toEqual([]);
         expect(runPen('ls', '--all').stdout).toMatch(new RegExp(`${name}\\s+${PLAYGROUND}\\s+removed`));
     }, 120_000);
+
+    it("won't remove a pen when git can't check its work, unless forced", () => {
+        const broken = pens.nameFor('rmb');
+        const folder = cloneFolder(createPenRecord({ name: broken, repo: PLAYGROUND, startBranch: 'main' }));
+        mkdirSync(join(folder, '.git'), { recursive: true });
+        writeFileSync(join(folder, 'notes.txt'), 'x\n');
+        expect(runPen('rm', broken).status).toBe(1);
+        expect(existsSync(join(folder, 'notes.txt'))).toBe(true);
+        expect(runPen('rm', broken, '--force').status).toBe(0);
+        expect(existsSync(folder)).toBe(false);
+    });
 
     it('remembers the branch when --force stops Claude', async () => {
         const other = pens.nameFor('rmf');
