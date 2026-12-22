@@ -6,6 +6,7 @@ export {
     parseOptions,
     splitCommandLine,
 } from './arguments.js';
+export { ArgumentKind } from './types.js';
 export type {
     CommandHelp,
     FormatHelpParams,

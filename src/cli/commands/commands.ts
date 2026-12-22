@@ -1,3 +1,4 @@
+import { completionCommand } from './completion.js';
 import { doctorCommand } from './doctor.js';
 import { lsCommand } from './ls.js';
 import { newCommand } from './new.js';
@@ -21,4 +22,5 @@ export const COMMANDS: readonly Command[] = [
     setupCommand,
     doctorCommand,
     updateCommand,
+    completionCommand,
 ];

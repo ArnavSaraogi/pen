@@ -3,6 +3,7 @@ import { RemovePenOutcome, removePen } from '../../modules/remove-pen/index.js';
 import { ExitCode } from '../../platform/errors/index.js';
 import { assertNever } from '../../platform/enums/index.js';
 import { printResult } from '../terminal/index.js';
+import { ArgumentKind } from '../arguments/index.js';
 import type { Command } from './types.js';
 
 export const rmCommand: Command = {
@@ -14,7 +15,7 @@ export const rmCommand: Command = {
         '--purge deletes everything, chats included.',
     ],
     options: { force: { type: 'boolean' }, purge: { type: 'boolean' } },
-    positionals: { min: 1, max: 1 },
+    positionals: { min: 1, max: 1, kind: ArgumentKind.AnyPen },
     async run({ positionals, values }) {
         const name = positionals[0] ?? '';
         const outcome = await removePen({ name, isForced: values.force === true, isPurged: values.purge === true });

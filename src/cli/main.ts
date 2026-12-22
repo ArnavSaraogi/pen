@@ -8,8 +8,10 @@ import {
     splitCommandLine,
 } from './arguments/index.js';
 import { COMMANDS, type Command } from './commands/index.js';
+import { COMPLETE_COMMAND, formatSuggestions, suggestedWords, type CompletablePen } from './completion/index.js';
 import { printMessage, printResult } from './terminal/index.js';
 import { findErrorHint } from '../modules/error-hints/index.js';
+import { hasClone, listPenRecords } from '../modules/pen-records/index.js';
 import { KEEP_DAYS, purgeUnusedPensOnceADay } from '../modules/purge-unused-pens/index.js';
 import { ExitCode, PenError, UsageError, errorMessage } from '../platform/errors/index.js';
 import { setLogCommandLine, writeLogEntry } from '../platform/log/index.js';
@@ -34,6 +36,14 @@ async function runDailyPurge(keptNames: readonly string[]): Promise<void> {
         printMessage(`pen: couldn't purge old removed pens (pen tries again tomorrow): ${problem}`);
 }
 
+function listCompletablePens(): readonly CompletablePen[] {
+    return listPenRecords().records.map((record) => ({
+        name: record.name,
+        repo: record.repo,
+        isRemoved: !hasClone(record),
+    }));
+}
+
 async function runCommandLine({ argv, commands }: RunPenParams): Promise<number> {
     const findCommand = (name: string) => commands.find((command) => command.name === name);
     const { globalArguments, commandName, commandArguments } = splitCommandLine(argv);
@@ -51,6 +61,12 @@ async function runCommandLine({ argv, commands }: RunPenParams): Promise<number>
     if (commandName === HELP_COMMAND) {
         const target = commandArguments[0] === undefined ? undefined : findCommand(commandArguments[0]);
         printResult(target ? formatCommandHelp(target) : formatHelp({ commands }));
+        return ExitCode.Success;
+    }
+
+    if (commandName === COMPLETE_COMMAND) {
+        const suggestions = suggestedWords({ words: commandArguments, commands, pens: listCompletablePens() });
+        printResult(formatSuggestions(suggestions));
         return ExitCode.Success;
     }
 

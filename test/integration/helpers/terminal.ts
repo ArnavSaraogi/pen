@@ -13,7 +13,7 @@ function listTestVariables(): string[] {
 
 export interface OpenTerminalParams {
     readonly session: string;
-    readonly penArgs: readonly string[];
+    readonly command: string;
 }
 
 export interface Terminal {
@@ -26,8 +26,12 @@ export interface Terminal {
 
 const WAIT_SECONDS = 600;
 
-export function openTerminal({ session, penArgs }: OpenTerminalParams): Terminal {
+export function formatPenCommand(penArgs: readonly string[]): string {
     const quoted = penArgs.map((arg) => `'${arg.replaceAll("'", "'\\''")}'`).join(' ');
+    return `trap true INT; node ${PEN} ${quoted}; echo "PEN_EXIT=$?"; sleep 600`;
+}
+
+export function openTerminal({ session, command }: OpenTerminalParams): Terminal {
     execFileSync('tmux', [
         'new-session',
         '-d',
@@ -38,7 +42,7 @@ export function openTerminal({ session, penArgs }: OpenTerminalParams): Terminal
         '-y',
         '40',
         ...listTestVariables(),
-        `trap true INT; node ${PEN} ${quoted}; echo "PEN_EXIT=$?"; sleep 600`,
+        command,
     ]);
     const readScreen = (): string => execFileSync('tmux', ['capture-pane', '-p', '-t', session], { encoding: 'utf8' });
     const pressKeys = (...keys: string[]): void => {

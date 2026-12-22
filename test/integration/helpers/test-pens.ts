@@ -9,7 +9,7 @@ import { configFile, secretsFile } from '../../../src/platform/paths/index.js';
 import { deleteContainers } from './containers.js';
 import { PLAYGROUND } from './playground.js';
 import { useStubClaude } from './stub-claude.js';
-import { PEN, openTerminal, type Terminal } from './terminal.js';
+import { PEN, formatPenCommand, openTerminal, type Terminal } from './terminal.js';
 
 export function useRealSecrets(): Secrets {
     const real = process.env.PEN_TEST_REAL_SECRETS ?? '';
@@ -69,7 +69,10 @@ export function useTestPens(): TestPens {
     });
 
     const openPen = (...args: string[]): Terminal => {
-        const terminal = openTerminal({ session: `pen-test-${suffix}-${terminals.length}`, penArgs: args });
+        const terminal = openTerminal({
+            session: `pen-test-${suffix}-${terminals.length}`,
+            command: formatPenCommand(args),
+        });
         terminals.push(terminal);
         return terminal;
     };
