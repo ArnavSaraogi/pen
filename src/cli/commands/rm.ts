@@ -18,12 +18,13 @@ export const rmCommand: Command = {
     async run({ positionals, values }) {
         const name = positionals[0] ?? '';
         const outcome = await removePen({ name, isForced: values.force === true, isPurged: values.purge === true });
+        const chatsKept = `(chats kept, delete them with \`pen rm ${name} --purge\`)`;
         switch (outcome) {
             case RemovePenOutcome.Removed:
-                printResult(`removed ${name} (chats kept)`);
+                printResult(`removed ${name} ${chatsKept}`);
                 break;
             case RemovePenOutcome.AlreadyRemoved:
-                printResult(`${name} is already removed (chats kept)`);
+                printResult(`${name} is already removed ${chatsKept}`);
                 break;
             case RemovePenOutcome.Purged:
                 printResult(`purged ${name}`);

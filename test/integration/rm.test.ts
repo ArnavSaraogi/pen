@@ -57,7 +57,7 @@ describe('pen rm', () => {
 
         const result = runPen('rm', name, '--force');
         expect(result.status).toBe(0);
-        expect(result.stdout).toBe(`removed ${name} (chats kept)\n`);
+        expect(result.stdout).toBe(`removed ${name} (chats kept, delete them with \`pen rm ${name} --purge\`)\n`);
 
         const paths = penPaths(name);
         expect(findPenRecord(name)?.removedBranch).toBe('test-rm-branch');
@@ -85,7 +85,9 @@ describe('pen rm', () => {
     it('says so when the pen is already removed', () => {
         const result = runPen('rm', name);
         expect(result.status).toBe(0);
-        expect(result.stdout).toBe(`${name} is already removed (chats kept)\n`);
+        expect(result.stdout).toBe(
+            `${name} is already removed (chats kept, delete them with \`pen rm ${name} --purge\`)\n`,
+        );
     });
 
     it('with --purge, deletes the chats and the start log too', () => {
