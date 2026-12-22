@@ -56,7 +56,7 @@ describe('pen setup', () => {
         await runSetup(scriptedPrompter([oauth, github, '']));
         const prompter = scriptedPrompter(['', '', '']);
         await runSetup(prompter);
-        expect(prompter.questions[0]).toContain('Enter keeps it');
+        expect(prompter.questions[0]).toContain('Enter keeps existing');
         expect(readSecrets()).toEqual({ CLAUDE_CODE_OAUTH_TOKEN: oauth, GH_TOKEN: github });
         expect(stderr).toContain('Nothing changed.');
 

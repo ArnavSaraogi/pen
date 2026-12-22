@@ -13,7 +13,7 @@ import { createPrompter, printMessage, type Prompter } from '../terminal/index.j
 import type { Command } from './types.js';
 
 const MAX_ATTEMPTS = 5;
-const KEEP_NOTE = ' (Enter keeps it)';
+const KEEP_NOTE = ' (Enter keeps existing)';
 
 interface AskUntilAcceptedParams<Answer> {
     readonly prompter: Prompter;
@@ -59,7 +59,7 @@ export async function runSetup(prompter: Prompter): Promise<void> {
             prompter.ask(
                 currentDotfiles === undefined
                     ? 'Dotfiles folder (Enter to skip): '
-                    : `Dotfiles folder (${currentDotfiles}; "${REMOVE_DOTFILES_ANSWER}" removes it): `,
+                    : `Dotfiles folder (Enter keeps ${currentDotfiles}, "${REMOVE_DOTFILES_ANSWER}" for no dotfiles): `,
             ),
         check: checkDotfilesAnswer,
     });
