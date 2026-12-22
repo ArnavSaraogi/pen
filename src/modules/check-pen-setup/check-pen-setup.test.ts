@@ -21,10 +21,10 @@ describe('pen doctor', () => {
         expect(results[1]?.fix).toContain('claude setup-token');
     });
 
-    it('warns that pens get plain Claude without dotfiles', async () => {
+    it('warns when there is no dotfiles folder', async () => {
         const [result] = await checkDotfiles({ config: {}, secrets: {} });
         expect(result?.status).toBe(CheckStatus.Warning);
-        expect(result?.message).toContain('plain Claude');
+        expect(result?.message).toContain('no dotfiles folder');
     });
 
     it('checks the dotfiles folder and its install script', async () => {

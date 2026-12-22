@@ -32,7 +32,7 @@ export const stopCommand: Command = {
                     printResult(`${name} is already stopped.`);
                     break;
                 case StopPenOutcome.Removed:
-                    printResult(`${name} is removed, so there's nothing to stop.`);
+                    printResult(`${name} is removed.`);
                     break;
                 default:
                     assertNever(outcome);

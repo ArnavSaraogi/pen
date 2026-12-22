@@ -26,8 +26,8 @@ describe('progress lines', () => {
         expect(stderr).toBe('installing Claude Code 2.1.0 and gh 2.80.0 for pens...\n');
     });
 
-    it('say that pens keep their tools when the daily update fails', () => {
+    it('name the tools when the daily update fails', () => {
         printProgress({ step: ToolsVolumeStep.UpdateFailed, problem: "couldn't reach GitHub" });
-        expect(stderr).toContain('pens keep the current ones');
+        expect(stderr).toBe("pen: couldn't update Claude Code and gh: couldn't reach GitHub\n");
     });
 });

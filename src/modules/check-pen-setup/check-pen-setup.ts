@@ -80,7 +80,7 @@ export async function checkDocker(): Promise<readonly CheckResult[]> {
     switch (versions.access) {
         case docker.Access.Working:
             return [
-                { status: CheckStatus.Ok, message: `Docker ${versions.server}, usable without sudo` },
+                { status: CheckStatus.Ok, message: `Docker ${versions.server}` },
                 checkDockerBuildx(versions.buildx),
                 checkDockerCompose(versions.compose),
             ];
@@ -171,7 +171,7 @@ export async function checkToolsVolume(): Promise<readonly CheckResult[]> {
     const results: CheckResult[] = [
         {
             status: CheckStatus.Ok,
-            message: `pens use ${claude.PRODUCT_NAME} ${versions.claudeCode} and gh ${versions.gh} (from the ${toolsVolumeName()} volume)`,
+            message: `${claude.PRODUCT_NAME} ${versions.claudeCode}, gh ${versions.gh}`,
         },
     ];
     if (versions.helper !== HELPER_VERSION) {
@@ -260,8 +260,7 @@ export function checkDotfiles({ config }: SetupFiles): Promise<readonly CheckRes
         return Promise.resolve([
             {
                 status: CheckStatus.Warning,
-                message: 'no dotfiles folder, so pens get plain Claude',
-                fix: 'Optional: run `pen setup` to add one.',
+                message: 'no dotfiles folder (optional: `pen setup` adds one)',
             },
         ]);
     }

@@ -25,7 +25,7 @@ function printCheckResult(result: CheckResult): void {
 export const doctorCommand: Command = {
     name: 'doctor',
     usage: 'doctor',
-    summary: 'Check everything pen needs, and say how to fix what is wrong',
+    summary: "Check pen's setup",
     positionals: { min: 0, max: 0 },
     async run() {
         const results = await checkPenSetup({ onResult: printCheckResult });

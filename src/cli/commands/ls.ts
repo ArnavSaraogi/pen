@@ -19,7 +19,7 @@ export function formatPenRow({ status, now }: FormatPenRowParams): readonly stri
 export const lsCommand: Command = {
     name: 'ls',
     usage: 'ls [--all]',
-    summary: 'List pens with their state, unsaved work and when they were last used',
+    summary: 'List pens',
     details: ['--all also lists removed pens whose chats are kept.'],
     options: { all: { type: 'boolean' } },
     positionals: { min: 0, max: 0 },
@@ -37,9 +37,7 @@ export const lsCommand: Command = {
             printResult(formatTable([HEADINGS, ...pens.map((status) => formatPenRow({ status, now }))]).join('\n'));
         }
         if (hiddenCount > 0) {
-            printMessage(
-                `${hiddenCount} removed pen${hiddenCount === 1 ? '' : 's'} with kept chats not shown: \`pen ls --all\` lists ${hiddenCount === 1 ? 'it' : 'them'}.`,
-            );
+            printMessage(`${hiddenCount} removed pen${hiddenCount === 1 ? '' : 's'} hidden (\`pen ls --all\`)`);
         }
         return ExitCode.Success;
     },

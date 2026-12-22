@@ -9,10 +9,6 @@ export const updateCommand: Command = {
     name: 'update',
     usage: 'update',
     summary: `Update the ${Object.values(TOOL_NAMES).join(' and ')} that pens use`,
-    details: [
-        'Pens pick up the new versions the next time Claude starts. This also happens on',
-        'its own, at most once a day, when pen starts Claude.',
-    ],
     positionals: { min: 0, max: 0 },
     async run() {
         const updates = await updateTools({ githubToken: findGitHubToken(readSecrets()), onProgress: printProgress });

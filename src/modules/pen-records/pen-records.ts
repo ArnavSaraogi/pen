@@ -85,9 +85,7 @@ export function readPenRecord(name: string): PenRecord {
     if (record === undefined) {
         throw new PenError({
             message: `there's no pen called ${name} on this machine.`,
-            hint:
-                'Run `pen ls --all` to see the pens here, or `pen new <repo> <name>` to make one. ' +
-                'Branches it pushed are still on GitHub: `pen new <repo> <name> --from <branch>` brings the code back.',
+            hint: 'Run `pen ls --all` to see the pens here, or `pen new <repo> <name>` to make one.',
         });
     }
     return record;

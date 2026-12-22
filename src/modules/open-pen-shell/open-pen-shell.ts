@@ -19,8 +19,8 @@ export async function openPenShell({ name, onProgress }: OpenPenShellParams): Pr
     const record = readPenRecord(name);
     if (!hasClone(record)) {
         throw new PenError({
-            message: `${name} is removed, so there's no container to open a shell in.`,
-            hint: `Run \`pen resume ${name}\` first: it clones the repo again and rebuilds the container.`,
+            message: `${name} is removed.`,
+            hint: `Run \`pen resume ${name}\` to bring it back.`,
         });
     }
     const config = readConfig();

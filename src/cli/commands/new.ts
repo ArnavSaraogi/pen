@@ -37,7 +37,7 @@ export const newCommand: Command = {
         switch (result.outcome) {
             case CreatePenOutcome.Interrupted:
                 printMessage(
-                    `\npen new was interrupted, so ${name} isn't finished. Run \`pen resume ${name}\` to finish it, or \`pen rm ${name} --purge\` to remove it.`,
+                    `\n${name} isn't finished. Run \`pen resume ${name}\` to finish it, or \`pen rm ${name} --purge\` to remove it.`,
                 );
                 return ExitCode.Interrupted;
             case CreatePenOutcome.Created:

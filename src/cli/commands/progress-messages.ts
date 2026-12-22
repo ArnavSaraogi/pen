@@ -15,9 +15,7 @@ export function printProgress(progress: Progress): void {
             printMessage(`cloning ${progress.repo} (${progress.branch})`);
             return;
         case ResumePenStep.BranchGone:
-            printMessage(
-                `${progress.branch} isn't on GitHub anymore (merged and deleted, perhaps), so ${progress.name} starts again from ${progress.startBranch}.`,
-            );
+            printMessage(`${progress.branch} is gone from GitHub; starting from ${progress.startBranch}`);
             return;
         case ToolsVolumeStep.Installing: {
             const tools = progress.tools.map(({ tool, version }) => `${TOOL_NAMES[tool]} ${version}`);
@@ -25,19 +23,16 @@ export function printProgress(progress: Progress): void {
             return;
         }
         case ToolsVolumeStep.UpdateFailed:
-            printMessage(`pen: couldn't update the tools pens use, so pens keep the current ones: ${progress.problem}`);
+            printMessage(`pen: couldn't update ${Object.values(TOOL_NAMES).join(' and ')}: ${progress.problem}`);
             return;
         case StartPenContainerStep.Building:
-            printMessage('building the container (a few minutes the first time for a repo, usually seconds after)');
+            printMessage('building the container...');
             return;
         case StartPenContainerStep.Starting:
             printMessage('starting the container...');
             return;
         case StartPenContainerStep.InstallingDotfiles:
             printMessage('installing your dotfiles...');
-            return;
-        case OpenClaudeStep.NoChatYet:
-            printMessage(`no chats in ${progress.name} yet, so ${CLAUDE} starts a new one.`);
             return;
         case OpenClaudeStep.Opening:
             printMessage(`starting ${CLAUDE}...`);

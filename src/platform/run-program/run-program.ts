@@ -28,7 +28,7 @@ export class RunError extends PenError {
         const tail = printed.split('\n').slice(-ERROR_OUTPUT_LINES).join('\n');
         super({
             message: `\`${command}\` failed with exit code ${output.exitCode}${tail ? `:\n${tail}` : '.'}`,
-            hint: 'Rerun with --verbose to see every command pen runs and its output.',
+            hint: 'Rerun with --verbose for details.',
         });
         this.name = 'RunError';
         this.command = command;

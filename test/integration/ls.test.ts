@@ -80,7 +80,7 @@ describe('pen ls', () => {
         try {
             const plain = runLs();
             expect(plain.lines).toEqual(['']);
-            expect(plain.stderr).toContain('1 removed pen with kept chats not shown');
+            expect(plain.stderr).toContain('1 removed pen hidden (`pen ls --all`)');
             expect(splitColumns(runLs('--all').lines[1]).slice(0, 4)).toEqual([name, PLAYGROUND, 'removed', '-']);
         } finally {
             renameSync(`${clone}-gone`, clone);

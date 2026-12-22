@@ -38,7 +38,7 @@ describe('pen stop', () => {
         for (const args of [[name], ['--all']]) {
             const result = runPen('stop', ...args);
             expect(result.status).toBe(1);
-            expect(result.stderr).toContain(`Claude is working in ${name}, and stopping would stop it mid-task.`);
+            expect(result.stderr).toContain(`Claude is working in ${name}.`);
             expect(result.stderr).toContain('add --force');
         }
         expect(await readMainState()).toBe(docker.ContainerState.Running);
