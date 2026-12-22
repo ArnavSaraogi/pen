@@ -1,0 +1,19 @@
+export {
+    deleteContainers,
+    inspectContainer,
+    isClaudeRunningInPen,
+    listContainerIds,
+    runDocker,
+    waitUntilClaudeStops,
+} from './containers.js';
+export {
+    PLAYGROUND,
+    PLAYGROUND_PROMPT,
+    PLAYGROUND_REPO_NAME,
+    PLAYGROUND_WORKSPACE,
+    clonePlayground,
+    runGitInClone,
+} from './playground.js';
+export { readStubCalls, useStubTools, type StubCall } from './stub-tools.js';
+export type { Terminal } from './terminal.js';
+export { makeDotfiles, runPen, runWithConfig, useRealSecrets, useTestPens, type TestPens } from './test-pens.js';

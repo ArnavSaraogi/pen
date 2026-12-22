@@ -1,18 +1,12 @@
-import { spawnSync, type SpawnSyncReturns } from 'node:child_process';
 import { existsSync, mkdirSync, readFileSync, rmSync, utimesSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { beforeEach, describe, expect, it } from 'vitest';
 import { cloneFolder, createPenRecord, penPaths, writePenRecord } from '../../src/modules/pen-records/index.js';
 import { logFile, xdgStateFolder } from '../../src/platform/paths/index.js';
-import { PLAYGROUND, useRealSecrets } from './helpers.js';
-import { PEN } from './terminal.js';
+import { PLAYGROUND, runPen, useRealSecrets } from './helpers/index.js';
 
 const DAY_MS = 24 * 60 * 60 * 1000;
 const marker = (): string => join(xdgStateFolder(), 'pruned');
-
-function runPen(...args: string[]): SpawnSyncReturns<string> {
-    return spawnSync('node', [PEN, ...args], { encoding: 'utf8' });
-}
 
 function makePen({ name, daysAgo, isCloned }: { name: string; daysAgo: number; isCloned: boolean }): void {
     const record = createPenRecord({ name, repo: PLAYGROUND, startBranch: 'main' });

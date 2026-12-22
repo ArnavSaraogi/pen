@@ -5,7 +5,7 @@ import { join } from 'node:path';
 import { beforeAll, describe, expect, it } from 'vitest';
 import * as git from '../../src/integrations/git/index.js';
 import { readGitHubToken } from '../../src/modules/secrets/index.js';
-import { PLAYGROUND, PLAYGROUND_REPO_NAME, useRealSecrets } from './helpers.js';
+import { PLAYGROUND, PLAYGROUND_REPO_NAME, useRealSecrets } from './helpers/index.js';
 
 let token: string;
 beforeAll(() => {
