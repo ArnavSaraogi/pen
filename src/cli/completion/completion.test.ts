@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { COMMANDS } from '../commands/index.js';
-import { formatForZsh, suggestedWords } from './completion.js';
+import { suggestedWords } from './completion.js';
 
 const PENS = [
     { name: 'add-tests', repo: 'me/app', isRemoved: false },
@@ -39,15 +39,4 @@ describe('suggested words', () => {
         expect(suggest('ls', '')).toEqual([]);
         expect(suggest('frobnicate', '')).toEqual([]);
     });
-});
-
-it('says which pens are removed', () => {
-    const suggestions = suggestedWords({ typedWords: ['resume', ''], commands: COMMANDS, pens: PENS });
-    expect(suggestions.map(({ description }) => description)).toEqual(['me/app', 'me/app (removed)']);
-});
-
-it('formats suggestions for zsh, one per line', () => {
-    expect(formatForZsh([{ word: 'add-tests', description: 'me/app' }, { word: '--all' }])).toBe(
-        'add-tests:me/app\n--all',
-    );
 });

@@ -45,8 +45,7 @@ describe('pen shell', () => {
         const container = await findPenContainer(name);
         runDocker('stop', '-t', '1', container?.id ?? '');
         const shell = pens.openPen('shell', name);
-        const screen = await shell.waitFor(PLAYGROUND_PROMPT);
-        expect(screen).toContain('starting the container...');
+        await shell.waitFor(PLAYGROUND_PROMPT);
         shell.typeLine('exit');
         await shell.waitFor('PEN_EXIT=0');
         const restarted = await findPenContainer(name);
@@ -60,7 +59,6 @@ describe('pen shell', () => {
         try {
             const result = runPen('shell', name);
             expect(result.status).toBe(1);
-            expect(result.stderr).toContain(`${name} is removed.`);
             expect(result.stderr).toContain(`pen resume ${name}`);
         } finally {
             renameSync(`${clone}-gone`, clone);

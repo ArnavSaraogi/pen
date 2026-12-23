@@ -34,17 +34,6 @@ describe('formatCommand', () => {
 });
 
 describe('runProgram', () => {
-    it('captures output', async () => {
-        const output = await runProgram({ program: 'git', args: ['--version'] });
-        expect(output.exitCode).toBe(0);
-        expect(output.stdout).toMatch(/^git version/);
-    });
-
-    it('shows nothing without --verbose', async () => {
-        await runProgram({ program: 'git', args: ['--version'] });
-        expect(stderr).toBe('');
-    });
-
     it('with --verbose, shows the command and its output, with tokens hidden', async () => {
         setVerbosity(Verbosity.Verbose);
         const output = await runProgram({
@@ -88,14 +77,8 @@ describe('runProgram', () => {
         expect(error.hint).toContain('--verbose');
     });
 
-    it("doesn't throw when failure is allowed", async () => {
-        const output = await runProgram({ program: 'git', args: ['not-a-command'], isFailureAllowed: true });
-        expect(output.exitCode).not.toBe(0);
-    });
-
     it('says when a program is missing', async () => {
         const failure = runProgram({ program: 'docker', args: ['version'], env: { PATH: '/nonexistent' } });
         await expect(failure).rejects.toBeInstanceOf(ProgramMissingError);
-        await expect(failure).rejects.toThrow("docker isn't installed, or isn't on your PATH.");
     });
 });

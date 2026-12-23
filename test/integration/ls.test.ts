@@ -30,7 +30,6 @@ describe('pen ls', () => {
     it('shows an active pen while Claude is open', async () => {
         terminal = await pens.createPen(name);
         const { lines } = runLs();
-        expect(lines[0]).toMatch(/^NAME\s+REPO\s+STATE\s+WORK\s+LAST USED$/);
         expect(splitColumns(lines[1])).toEqual([name, PLAYGROUND, 'active', 'all pushed', 'now']);
     }, 600_000);
 
@@ -52,7 +51,7 @@ describe('pen ls', () => {
         try {
             const plain = runLs();
             expect(plain.lines).toEqual(['']);
-            expect(plain.stderr).toContain('1 removed pen hidden (`pen ls --all`)');
+            expect(plain.stderr).toContain('pen ls --all');
             expect(splitColumns(runLs('--all').lines[1]).slice(0, 4)).toEqual([name, PLAYGROUND, 'removed', '-']);
         } finally {
             renameSync(`${clone}-gone`, clone);

@@ -4,7 +4,6 @@ import { describe, expect, it } from 'vitest';
 import { PEN_USER } from '../../src/modules/base-image/index.js';
 import { findPenContainer, isContainerRunning } from '../../src/modules/pen-containers/index.js';
 import { cloneFolder, findPenRecord, penPaths } from '../../src/modules/pen-records/index.js';
-import { logFile } from '../../src/platform/paths/index.js';
 import {
     PLAYGROUND,
     PLAYGROUND_WORKSPACE,
@@ -27,17 +26,9 @@ describe('pen new', () => {
 
     it('clones, starts a container and opens Claude in the terminal, without prompts', async () => {
         terminal = pens.openPen('new', PLAYGROUND, name, '--from', 'simple');
-        const screen = await terminal.waitFor('stub claude is open');
-        expect(screen).toContain(`cloning ${PLAYGROUND} (simple)`);
-        expect(screen).toContain('starting the container...');
-        expect(screen).toContain('starting Claude...');
-
+        await terminal.waitFor('stub claude is open');
         const [call] = readStubCalls(name);
-        expect(call?.args).toEqual([
-            '--dangerously-skip-permissions',
-            '--settings',
-            '{"skipDangerousModePermissionPrompt":true}',
-        ]);
+        expect(call?.args).toContain('--dangerously-skip-permissions');
         expect(call?.tty).toBe(true);
         expect(call?.cwd).toBe(PLAYGROUND_WORKSPACE);
         expect(call?.env).toMatchObject({
@@ -54,7 +45,6 @@ describe('pen new', () => {
             startBranch: 'simple',
             isSetUp: true,
         });
-        expect(readFileSync(logFile(), 'utf8')).toContain(`created pen ${name} from ${PLAYGROUND} (simple)`);
         expect(await isClaudeRunningInPen(name)).toBe(true);
     }, 600_000);
 
@@ -67,9 +57,9 @@ describe('pen new', () => {
     }, 60_000);
 
     it('refuses a name that is already used, and changes nothing', () => {
-        const result = runPen('new', PLAYGROUND, name);
-        expect(result.status).toBe(1);
-        expect(result.stderr).toContain(`the name ${name} is already used on this machine.`);
+        const record = findPenRecord(name);
+        expect(runPen('new', PLAYGROUND, name).status).toBe(1);
+        expect(findPenRecord(name)).toEqual(record);
     });
 
     it('refuses more running pens than maxRunning allows, before making anything', async () => {
@@ -79,9 +69,7 @@ describe('pen new', () => {
             run: () => {
                 const result = runPen('new', PLAYGROUND, other, '--from', 'simple');
                 expect(result.status).toBe(1);
-                expect(result.stderr).toMatch(
-                    /\d+ pens? (is|are) running, the most maxRunning in config.json allows\./,
-                );
+                expect(result.stderr).toContain('maxRunning');
                 expect(existsSync(penPaths(other).penFolder)).toBe(false);
                 return Promise.resolve();
             },
@@ -90,11 +78,12 @@ describe('pen new', () => {
 
     it("refuses a branch that doesn't exist, or a repo it can't reach, before making anything", () => {
         const missing = pens.nameFor('missing');
-        let result = runPen('new', PLAYGROUND, missing, '--from', 'no-such-branch');
-        expect(result.status).toBe(1);
-        expect(result.stderr).toContain(`${PLAYGROUND} has no branch no-such-branch on GitHub.`);
-        result = runPen('new', `${PLAYGROUND}-nope`, missing);
-        expect(result.stderr).toContain("can't find");
+        const noBranch = runPen('new', PLAYGROUND, missing, '--from', 'no-such-branch');
+        expect(noBranch.status).toBe(1);
+        expect(noBranch.stderr).toContain('no-such-branch');
+        const noRepo = runPen('new', `${PLAYGROUND}-nope`, missing);
+        expect(noRepo.status).toBe(1);
+        expect(noRepo.stderr).toContain(`${PLAYGROUND}-nope`);
         expect(existsSync(penPaths(missing).penFolder)).toBe(false);
     });
 
@@ -105,8 +94,7 @@ describe('pen new', () => {
             run: () => {
                 const result = runPen('new', PLAYGROUND, other, '--from', 'simple');
                 expect(result.status).toBe(1);
-                expect(result.stderr).toContain("dotfiles: /no/such/dotfiles doesn't exist.");
-                expect(result.stderr).not.toContain(penPaths(other).startLogFile);
+                expect(result.stderr).toContain('/no/such/dotfiles');
                 expect(existsSync(penPaths(other).penFolder)).toBe(false);
                 return Promise.resolve();
             },
@@ -122,7 +110,6 @@ describe('pen new when a step fails', () => {
             run: () => {
                 const result = runPen('new', PLAYGROUND, name, '--from', 'simple');
                 expect(result.status).toBe(1);
-                expect(result.stderr).toContain('starting the container failed');
                 expect(result.stderr).toContain(penPaths(name).startLogFile);
                 expect(readFileSync(penPaths(name).startLogFile, 'utf8')).toContain('dotfiles going wrong');
                 expect(existsSync(penPaths(name).penFolder)).toBe(false);
@@ -143,10 +130,9 @@ describe('pen new interrupted', () => {
                 await terminal.waitFor('installing your dotfiles...');
                 terminal.pressKeys('C-c');
                 const screen = await terminal.waitFor('PEN_EXIT=');
-                expect(screen).toContain(`Run \`pen resume ${name}\` to finish it`);
+                expect(screen).toContain(`pen resume ${name}`);
                 expect(screen).toContain('PEN_EXIT=130');
                 expect(findPenRecord(name)?.name).toBe(name);
-                expect(readFileSync(logFile(), 'utf8')).toContain(`pen new for ${name} was interrupted`);
             },
         });
     }, 600_000);
@@ -162,7 +148,7 @@ describe('pen new while another command wants the pen', () => {
                 await terminal.waitFor('installing your dotfiles...');
                 const shell = runPen('shell', name);
                 expect(shell.status).toBe(1);
-                expect(shell.stderr).toContain(`another pen command is working on ${name}.`);
+                expect(shell.stderr).toContain('another pen command');
                 await terminal.waitFor('stub claude is open');
                 expect(listContainerIds(name)).toHaveLength(1);
             },

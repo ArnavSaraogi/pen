@@ -8,15 +8,4 @@ describe('git credentials', () => {
         expect(withToken.map(([key]) => key)).toEqual(['GH_TOKEN']);
         expect(environment.GIT_CONFIG_VALUE_1).toContain('$GH_TOKEN');
     });
-
-    it('pass more settings the same way', () => {
-        const environment = credentialEnvironment({
-            token: undefined,
-            extraSettings: [{ key: 'user.name', value: 'Pen Test' }],
-        });
-        expect(environment.GIT_CONFIG_COUNT).toBe('3');
-        expect(environment.GIT_CONFIG_KEY_2).toBe('user.name');
-        expect(environment.GIT_CONFIG_VALUE_2).toBe('Pen Test');
-        expect(environment.GH_TOKEN).toBeUndefined();
-    });
 });

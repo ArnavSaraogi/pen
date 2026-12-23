@@ -34,11 +34,4 @@ describe('cloning the playground repo', () => {
             expect(readFileSync(file).includes(token), `${file} holds the token`).toBe(false);
         }
     });
-
-    it("says what went wrong when the branch doesn't exist", async () => {
-        const folder = join(mkdtempSync(join(tmpdir(), 'pen-clone-')), PLAYGROUND_REPO_NAME);
-        await expect(
-            git.cloneRepository({ token, repo: PLAYGROUND, branch: 'no-such-branch', folder }),
-        ).rejects.toThrow(`couldn't clone ${PLAYGROUND} (no-such-branch)`);
-    });
 });

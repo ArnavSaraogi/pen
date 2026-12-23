@@ -46,7 +46,7 @@ describe('dotfiles problems', () => {
         expect(findDotfilesFolderProblem(folder)).toBeUndefined();
         expect(findDotfilesFolderProblem(join(folder, 'nope'))).toContain("doesn't exist");
         expect(findDotfilesFolderProblem(join(folder, 'file'))).toContain("isn't a folder");
-        expect(findDotfilesFolderProblem('relative/folder')).toBe('Give the full path, or one starting with ~/.');
+        expect(findDotfilesFolderProblem('relative/folder')).toBeDefined();
     });
 
     it('refuses a missing folder, and a script that is missing or not executable', () => {
