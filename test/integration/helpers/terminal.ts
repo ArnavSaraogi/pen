@@ -61,7 +61,7 @@ export function openTerminal({ session, command }: OpenTerminalParams): Terminal
                 const screen = readScreen();
                 if (typeof text === 'string' ? screen.includes(text) : text.test(screen)) return screen;
                 if (Date.now() > deadline) throw new Error(`timed out waiting for ${String(text)} on:\n${screen}`);
-                await new Promise((resolve) => setTimeout(resolve, 500));
+                await new Promise((resolve) => setTimeout(resolve, 100));
             }
         },
         close: () => {
