@@ -11,7 +11,9 @@ const TOKEN_PATTERNS: readonly RegExp[] = [
 ];
 
 export function addTokenToHide(value: string | undefined): void {
-    if (value !== undefined && value.length >= MIN_TOKEN_LENGTH) tokens.add(value);
+    for (const line of value?.split(/\r?\n/) ?? []) {
+        if (line.length >= MIN_TOKEN_LENGTH) tokens.add(line);
+    }
 }
 
 export function hideTokens(text: string): string {

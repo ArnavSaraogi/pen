@@ -1,4 +1,5 @@
 import { createInterface, type Interface } from 'node:readline';
+import { text } from 'node:stream/consumers';
 import { PenError } from '../../platform/errors/index.js';
 import type { Prompter } from './types.js';
 
@@ -7,9 +8,17 @@ const CTRL_D = '\u0004';
 const BACKSPACE = '\u007f';
 // eslint-disable-next-line no-control-regex -- they start with the ESC control character.
 const ESCAPE_SEQUENCE = /\x1b\[[0-9;?]*[A-Za-z~]/g;
+const SEVERAL_LINES = /[\r\n]+[^\r\n]/;
 
 function cancelledError(): PenError {
     return new PenError({ message: 'cancelled; nothing was saved.', hint: 'Run the command again when ready.' });
+}
+
+function severalLinesError(): PenError {
+    return new PenError({
+        message: 'that has more than one line; nothing was saved.',
+        hint: 'Paste a single line. To save a secret with several lines, run `pen secrets set <name> < file`.',
+    });
 }
 
 class LinePrompter implements Prompter {
@@ -90,7 +99,13 @@ class TerminalPrompter implements Prompter {
                 process.stderr.write('\n');
             };
             const onData = (chunk: string) => {
-                for (const character of chunk.replace(ESCAPE_SEQUENCE, '')) {
+                const typed = chunk.replace(ESCAPE_SEQUENCE, '');
+                if (SEVERAL_LINES.test(typed)) {
+                    finish();
+                    reject(severalLinesError());
+                    return;
+                }
+                for (const character of typed) {
                     if (character === '\r' || character === '\n') {
                         finish();
                         resolve(value.trim());
@@ -119,4 +134,8 @@ class TerminalPrompter implements Prompter {
 
 export function createPrompter(): Prompter {
     return process.stdin.isTTY ? new TerminalPrompter() : new LinePrompter();
+}
+
+export async function readPipedInput(): Promise<string> {
+    return (await text(process.stdin)).replace(/[\r\n]+$/, '');
 }

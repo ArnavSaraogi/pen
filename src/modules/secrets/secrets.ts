@@ -3,9 +3,11 @@ import * as claude from '../../integrations/claude/index.js';
 import * as github from '../../integrations/github/index.js';
 import { PenError } from '../../platform/errors/index.js';
 import { findJsonFile, isJsonObject, writeFileAtomically } from '../../platform/json-file/index.js';
+import { writeLogEntry } from '../../platform/log/index.js';
 import { secretsFile } from '../../platform/paths/index.js';
 import { addTokenToHide } from '../../platform/hide-tokens/index.js';
-import type { Secrets } from './types.js';
+import { checkIsNotPenToken, checkNewSecretName, isPenToken } from './secret-name.js';
+import type { SaveSecretParams, Secrets } from './types.js';
 
 export const CLAUDE_TOKEN_HELP = 'Run `claude setup-token` on any machine where you use Claude, then `pen setup`.';
 export const GITHUB_TOKEN_HELP =
@@ -37,6 +39,36 @@ export function readSecrets(): Secrets {
 export function writeSecrets(secrets: Secrets): void {
     for (const value of Object.values(secrets)) addTokenToHide(value);
     writeFileAtomically({ file: secretsFile(), text: `${JSON.stringify(secrets, null, 2)}\n`, mode: 0o600 });
+}
+
+export function listSecretNames(): readonly string[] {
+    return Object.keys(readSecrets()).filter((name) => !isPenToken(name));
+}
+
+export function saveSecret({ name, value }: SaveSecretParams): void {
+    checkNewSecretName(name);
+    if (value === '') throw new PenError({ message: 'the value is empty; nothing was saved.' });
+    if (value.includes('\0')) {
+        throw new PenError({
+            message: "the value is binary, which an environment variable can't hold; nothing was saved.",
+            hint: 'Encode it as text first, for example with `base64`.',
+        });
+    }
+    writeSecrets({ ...readSecrets(), [name]: value });
+    writeLogEntry(`saved ${name} in secrets.json`);
+}
+
+export function deleteSecret(name: string): void {
+    checkIsNotPenToken(name);
+    const { [name]: value, ...rest } = readSecrets();
+    if (value === undefined) {
+        throw new PenError({
+            message: "there's no secret with that name.",
+            hint: 'Run `pen secrets ls` to see the names.',
+        });
+    }
+    writeSecrets(rest);
+    writeLogEntry(`deleted ${name} from secrets.json`);
 }
 
 export function findGitHubToken(secrets: Secrets): string | undefined {

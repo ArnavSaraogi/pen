@@ -4,7 +4,15 @@ import * as claude from '../../integrations/claude/index.js';
 import { PenError } from '../../platform/errors/index.js';
 import { configFolder, secretsFile } from '../../platform/paths/index.js';
 import { HIDDEN_TOKEN, hideTokens } from '../../platform/hide-tokens/index.js';
-import { findClaudeToken, isSecretsFileReadableByOthers, readSecrets, writeSecrets } from './secrets.js';
+import {
+    deleteSecret,
+    findClaudeToken,
+    isSecretsFileReadableByOthers,
+    listSecretNames,
+    readSecrets,
+    saveSecret,
+    writeSecrets,
+} from './secrets.js';
 
 beforeEach(() => {
     rmSync(configFolder(), { recursive: true, force: true });
@@ -53,5 +61,36 @@ describe('secrets.json', () => {
                 value: 'sk-ant-oat-2',
             },
         );
+    });
+});
+
+describe('your own secrets', () => {
+    const tokens = { GH_TOKEN: 'gh-value-123', CLAUDE_CODE_OAUTH_TOKEN: 'claude-value-123' };
+
+    beforeEach(() => {
+        writeSecrets(tokens);
+    });
+
+    it("are saved, replaced, listed and deleted without touching pen's tokens", () => {
+        saveSecret({ name: 'STRIPE_API_KEY', value: 'first' });
+        saveSecret({ name: 'STRIPE_API_KEY', value: 'second' });
+        expect(readSecrets()).toEqual({ ...tokens, STRIPE_API_KEY: 'second' });
+        expect(listSecretNames()).toEqual(['STRIPE_API_KEY']);
+        deleteSecret('STRIPE_API_KEY');
+        expect(readSecrets()).toEqual(tokens);
+    });
+
+    it.each(['', 'a\0b'])("can't have the value %j", (value) => {
+        expect(() => {
+            saveSecret({ name: 'STRIPE_API_KEY', value });
+        }).toThrow(PenError);
+        expect(readSecrets()).toEqual(tokens);
+    });
+
+    it.each(['GH_TOKEN', 'NO_SUCH_SECRET'])("can't be deleted when the name is %s", (name) => {
+        expect(() => {
+            deleteSecret(name);
+        }).toThrow(PenError);
+        expect(readSecrets()).toEqual(tokens);
     });
 });
