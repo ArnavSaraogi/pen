@@ -5,6 +5,7 @@ import { newCommand } from './new.js';
 import { pruneCommand } from './prune.js';
 import { resumeCommand } from './resume.js';
 import { rmCommand } from './rm.js';
+import { secretsCommand } from './secrets.js';
 import { setupCommand } from './setup.js';
 import { shellCommand } from './shell.js';
 import { stopCommand } from './stop.js';
@@ -20,6 +21,7 @@ export const COMMANDS: readonly Command[] = [
     rmCommand,
     pruneCommand,
     setupCommand,
+    secretsCommand,
     doctorCommand,
     updateCommand,
     completionCommand,

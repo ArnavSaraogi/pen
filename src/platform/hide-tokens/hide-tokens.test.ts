@@ -14,6 +14,11 @@ describe('hideTokens', () => {
         for (const shape of shapes) expect(hideTokens(`token=${shape} end`)).toBe(`token=${HIDDEN_TOKEN} end`);
     });
 
+    it('hides each line of a token with several lines', () => {
+        addTokenToHide('first-line-of-key\nsecond-line-of-key\n');
+        expect(hideTokens('log: second-line-of-key')).toBe(`log: ${HIDDEN_TOKEN}`);
+    });
+
     it("ignores values too short to be tokens, so it doesn't hide ordinary words", () => {
         addTokenToHide('abc');
         expect(hideTokens('abc')).toBe('abc');

@@ -21,3 +21,9 @@ export interface FormatPenRowParams {
     readonly pen: ListedPen;
     readonly now: Date;
 }
+
+export enum SecretsSubcommand {
+    Set = 'set',
+    Delete = 'rm',
+    List = 'ls',
+}

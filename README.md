@@ -53,6 +53,7 @@ pen completion >> ~/.zshrc    # optional: tab completion in zsh
 | `pen stop <name> \| --all [--force]` | Stops containers to free memory. |
 | `pen rm <name> [--force] [--purge]` | Deletes the pen's container and clone, and keeps its chats. It refuses while there's work that isn't on GitHub, unless you add `--force`. `--purge` deletes everything. |
 | `pen prune` | Purges removed pens not used for 30 days. |
+| `pen secrets set <name> \| rm <name> \| ls` | Saves, deletes or lists [secrets](#secrets) for every pen. |
 | `pen setup`, `pen doctor`, `pen update` | Tokens and dotfiles, checks, and updating Claude Code and the base image. A new base image is for new pens. Pens you already have keep the old one, which is deleted once no pen uses it. |
 
 Closing the terminal Claude is open in stops Claude. To keep sessions alive when you disconnect, run `pen` in tmux.
@@ -60,6 +61,19 @@ Closing the terminal Claude is open in stops Claude. To keep sessions alive when
 ### What's in a pen
 
 Every pen runs from Microsoft's [universal image](https://github.com/devcontainers/images/tree/main/src/universal), which has Node, Python, Go, Java, Ruby, PHP, .NET and more. Claude can install anything else with `sudo`, and it stays until you remove the pen. Docker doesn't work inside a pen.
+
+### Secrets
+
+To give Claude an API key, or anything else your project needs, save it once for all your pens:
+
+```
+$ pen secrets set STRIPE_API_KEY
+Value of STRIPE_API_KEY:
+```
+
+Claude, and everything it runs, finds the value in the environment variable `STRIPE_API_KEY`. A pen that's already open gets it the next time you open Claude or a shell there. For a value with several lines, use a file: `pen secrets set DEPLOY_KEY < key.pem`.
+
+Secrets stay on your machine, in `~/.config/pen/secrets.json`. Claude can read them, and a value it prints is kept in that pen's chats, so prefer test keys and keys with few permissions.
 
 ## Examples
 
