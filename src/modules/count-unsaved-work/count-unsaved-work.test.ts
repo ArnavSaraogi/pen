@@ -101,7 +101,6 @@ describe('counting unsaved work', () => {
         const worktree = join(clone, '.claude', 'worktrees', 'wt');
         git({ folder: clone, args: ['worktree', 'add', '-q', '-b', 'wt-branch', worktree] });
         toContainerPaths({ worktree: worktree, id: 'wt' });
-        // git on the machine can't follow the container path on its own.
         expect(() => git({ folder: worktree, args: ['status'] })).toThrow();
 
         expect(listCloneWorktrees({ cloneFolder: clone, workspaceFolder: WORKSPACE })).toEqual([

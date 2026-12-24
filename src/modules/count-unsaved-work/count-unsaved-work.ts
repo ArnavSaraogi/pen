@@ -20,8 +20,6 @@ export function listCloneWorktrees({
 }: ListCloneWorktreesParams): readonly CloneWorktree[] {
     const worktrees: CloneWorktree[] = [];
     for (const { gitFolder, dotGitPath } of git.listWorktreeLinks(cloneFolder)) {
-        // The path is absolute (a container path, or a machine path for worktrees
-        // made there) or, with worktree.useRelativePaths, relative to the admin folder.
         let dotGit: string;
         if (!isAbsolute(dotGitPath)) dotGit = resolve(gitFolder, dotGitPath);
         else if (dotGitPath === workspaceFolder || dotGitPath.startsWith(`${workspaceFolder}/`)) {

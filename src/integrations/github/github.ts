@@ -13,7 +13,6 @@ import type {
 const GITHUB_API = 'https://api.github.com';
 const RETRY_HINT = 'Try again in a minute.';
 
-/** gh reads the token from this variable, and it's also the token's name in secrets.json. */
 export const TOKEN_VARIABLE = 'GH_TOKEN';
 
 export class TokenRefusedError extends PenError {

@@ -23,7 +23,6 @@ function isPenPurgeDue(record: PenRecord): boolean {
     return isPurgeDue({ isRemoved: !hasClone(record), lastUsed: record.lastUsed, now: new Date() });
 }
 
-/** Another command may have resumed the pen since it was listed. */
 async function purgeIfStillDue(name: string): Promise<PenRecord | undefined> {
     const record = findPenRecord(name);
     if (record === undefined || !isPenPurgeDue(record)) return undefined;

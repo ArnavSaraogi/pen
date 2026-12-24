@@ -42,7 +42,6 @@ export function findInstalledClaudeVersion(): string | undefined {
     return existsSync(link) ? basename(readlinkSync(link)) : undefined;
 }
 
-/** Renaming a new link over the old one leaves no moment without a link. */
 function linkVersion(version: string): void {
     const link = programLink();
     const newLink = `${link}.new`;

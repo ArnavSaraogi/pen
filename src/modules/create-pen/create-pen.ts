@@ -20,7 +20,6 @@ async function createRecord({ repo, name, fromBranch }: CreatePenParams): Promis
     return createPenRecord({ name, repo: fullName, startBranch: fromBranch ?? defaultBranch });
 }
 
-/** The start log stays, for errors that point to it. */
 async function deleteFailedPen({ name, error }: { name: string; error: unknown }): Promise<void> {
     writeLogEntry(`pen new for ${name} failed: ${errorMessage(error)}`);
     try {

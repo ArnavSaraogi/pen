@@ -3,7 +3,6 @@ import { runWithLock } from '../../platform/lock/index.js';
 import { penPaths } from '../pen-records/index.js';
 import type { RunWithPenLockParams } from './types.js';
 
-/** Enough for quick commands, like two shells opened at once. */
 const WAIT_MS = 3000;
 
 export class PenBusyError extends PenError {
