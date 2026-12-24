@@ -45,7 +45,6 @@ describe('pen rm', () => {
     });
 
     it('with --force, removes everything but the record and the chats, even files made as root', async () => {
-        // A folder made as root inside the container can't be deleted from the machine.
         const container = await findPenContainer(name);
         const script = `mkdir -p ${PLAYGROUND_WORKSPACE}/root-only && touch ${PLAYGROUND_WORKSPACE}/root-only/file`;
         runDocker('exec', '-u', 'root', container?.id ?? '', 'sh', '-c', script);

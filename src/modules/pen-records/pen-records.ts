@@ -117,7 +117,6 @@ function writePenRecord(record: PenRecord): void {
     writeFileAtomically({ file, text: `${JSON.stringify(record, null, 2)}\n`, mode: 0o644 });
 }
 
-/** Another command may have changed the record since the caller read it. */
 export function updatePenRecord({ name, changes }: UpdatePenRecordParams): void {
     const record = findPenRecord(name);
     if (record !== undefined) writePenRecord({ ...record, ...changes });

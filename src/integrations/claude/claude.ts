@@ -37,7 +37,6 @@ function authorizationHeaders(token: Token): Record<string, string> {
     }
 }
 
-/** The model list checks a token without costing anything. */
 export async function checkToken(token: Token): Promise<void> {
     const response = await httpGet({
         url: 'https://api.anthropic.com/v1/models?limit=1',
@@ -83,7 +82,6 @@ export async function readLatestVersion(): Promise<string> {
     return version;
 }
 
-/** The official installer puts a link to the program in ~/.local/bin. */
 export function formatInstallScript({ version, programFile }: FormatInstallScriptParams): string {
     return `
 curl -fsSL https://claude.ai/install.sh | bash -s -- ${version}
@@ -115,12 +113,11 @@ export function formatArguments(chatMode: ChatMode): readonly string[] {
     }
 }
 
-/** Claude's own layout: projects/, then the folder's path with every character but letters and digits as -. */
+/** Claude Code chooses this path. */
 export function chatsFolder({ claudeFolder, workspaceFolder }: HasChatParams): string {
     return join(claudeFolder, 'projects', workspaceFolder.replace(/[^a-zA-Z0-9]/g, '-'));
 }
 
-/** Without a chat, `claude --continue` stops with "No conversation found to continue". */
 export function hasChat(params: HasChatParams): boolean {
     try {
         return readdirSync(chatsFolder(params)).some((file) => file.endsWith('.jsonl'));

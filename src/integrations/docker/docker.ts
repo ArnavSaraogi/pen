@@ -154,7 +154,6 @@ export async function startContainer({ containerId, logFile }: StartContainerPar
     await runDocker({ args: ['start', containerId], logFile });
 }
 
-/** `/.` copies what is in the folder, and `--archive` keeps the files' owner and permissions. */
 export async function copyFolderIntoContainer({
     containerId,
     folder,
@@ -167,7 +166,6 @@ export async function copyFolderIntoContainer({
     });
 }
 
-/** Docker's own default for TERM has only 8 colors. */
 function listTerminalArguments(): readonly string[] {
     if (!process.stdin.isTTY) return ['--interactive'];
     return ['--interactive', '--tty', '--env', 'TERM=xterm-256color', '--env', 'COLORTERM'];

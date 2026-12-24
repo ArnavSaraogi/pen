@@ -4,7 +4,6 @@ import { setTimeout } from 'node:timers/promises';
 import { describe, expect, it } from 'vitest';
 import { lockSocketName, runWithLock } from './lock.js';
 
-/** Lock names are shared by every process on the machine. */
 const PREFIX = `test-${process.pid}`;
 
 const createBusyError = () => new Error('busy');

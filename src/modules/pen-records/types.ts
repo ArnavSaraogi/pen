@@ -1,5 +1,4 @@
 export interface PenRecord {
-    /** Bump it when the format changes in a way older versions of pen can't read. */
     readonly version: number;
     readonly name: string;
     readonly repo: string;
