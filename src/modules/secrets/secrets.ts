@@ -11,22 +11,23 @@ export const CLAUDE_TOKEN_HELP = 'Run `claude setup-token` on any machine where 
 export const GITHUB_TOKEN_HELP =
     'Make a fine-grained token at https://github.com/settings/personal-access-tokens/new with read and write on Contents and Pull requests (and Workflows, if agents might edit GitHub Actions files), then run `pen setup`.';
 
-const REWRITE_HINT = 'Run `pen setup` to write it again.';
+const FIX_FILE_HINT =
+    'Fix the file by hand (check the quotes and commas), or delete it and run `pen setup` to start over.';
 
 export function readSecrets(): Secrets {
     const file = secretsFile();
-    const raw = findJsonFile({ file, fixHint: REWRITE_HINT });
+    const raw = findJsonFile({ file, fixHint: FIX_FILE_HINT });
     if (raw === undefined) return {};
     if (!isJsonObject(raw)) {
         throw new PenError({
             message: `${file} should be a JSON object of token names to values.`,
-            hint: REWRITE_HINT,
+            hint: FIX_FILE_HINT,
         });
     }
     const secrets: Record<string, string> = {};
     for (const [name, value] of Object.entries(raw)) {
         if (typeof value !== 'string')
-            throw new PenError({ message: `${file}: "${name}" should be a string.`, hint: REWRITE_HINT });
+            throw new PenError({ message: `${file}: "${name}" should be a string.`, hint: FIX_FILE_HINT });
         addTokenToHide(value);
         secrets[name] = value;
     }
