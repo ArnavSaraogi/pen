@@ -3,6 +3,13 @@ import type { ParseArgsOptionsConfig } from 'node:util';
 export enum ArgumentKind {
     CurrentPen = 'current-pen',
     CurrentOrRemovedPen = 'current-or-removed-pen',
+    Secret = 'secret',
+}
+
+export interface Subcommand {
+    readonly name: string;
+    readonly summary: string;
+    readonly kind?: ArgumentKind;
 }
 
 export interface CommandHelp {

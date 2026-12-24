@@ -1,6 +1,7 @@
 import { checkNewSecretName, deleteSecret, listSecretNames, saveSecret } from '../../modules/secrets/index.js';
 import { assertNever, findEnumMember } from '../../platform/enums/index.js';
 import { ExitCode, UsageError } from '../../platform/errors/index.js';
+import { ArgumentKind } from '../arguments/index.js';
 import { createPrompter, printMessage, printResult, readPipedInput } from '../terminal/index.js';
 import { SecretsSubcommand, type Command } from './types.js';
 
@@ -47,6 +48,11 @@ export const secretsCommand: Command = {
         "`ls` lists the names. pen's own tokens aren't in the list: `pen setup` changes those.",
     ],
     positionals: { min: 1, max: 2 },
+    subcommands: [
+        { name: SecretsSubcommand.Set, summary: 'Save or replace a secret', kind: ArgumentKind.Secret },
+        { name: SecretsSubcommand.Delete, summary: 'Delete a secret', kind: ArgumentKind.Secret },
+        { name: SecretsSubcommand.List, summary: 'List the names' },
+    ],
     // The purge logs the whole command line, and people type NAME=value.
     isDailyPurgeSkipped: true,
     async run({ positionals: [word = '', name] }) {

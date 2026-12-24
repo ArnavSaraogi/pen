@@ -1,6 +1,12 @@
 import { ArgumentKind, GLOBAL_OPTIONS, splitCommandLine } from '../arguments/index.js';
 import { assertNever } from '../../platform/enums/index.js';
-import type { CompletablePen, SuggestedPensParams, SuggestedWordsParams, Suggestion } from './types.js';
+import type {
+    CompletableCommand,
+    CompletablePen,
+    SuggestedArgumentsParams,
+    SuggestedWordsParams,
+    Suggestion,
+} from './types.js';
 
 export const COMPLETE_COMMAND = 'complete';
 
@@ -12,18 +18,33 @@ _pen() {
 }
 compdef _pen pen`;
 
-function suggestedPens({ kind, pens }: SuggestedPensParams): readonly CompletablePen[] {
+function suggestedPens(pens: readonly CompletablePen[]): readonly Suggestion[] {
+    return pens.map(({ name, repo, isRemoved }) => ({
+        word: name,
+        description: isRemoved ? `${repo} (removed)` : repo,
+    }));
+}
+
+function suggestedArguments({ kind, pens, listSecretNames }: SuggestedArgumentsParams): readonly Suggestion[] {
     switch (kind) {
         case ArgumentKind.CurrentPen:
-            return pens.filter((pen) => !pen.isRemoved);
+            return suggestedPens(pens.filter((pen) => !pen.isRemoved));
         case ArgumentKind.CurrentOrRemovedPen:
-            return pens;
+            return suggestedPens(pens);
+        case ArgumentKind.Secret:
+            return listSecretNames().map((name) => ({ word: name }));
+        case undefined:
+            return [];
         default:
             return assertNever(kind);
     }
 }
 
-export function suggestedWords({ typedWords, commands, pens }: SuggestedWordsParams): readonly Suggestion[] {
+function suggestedNames(named: readonly Pick<CompletableCommand, 'name' | 'summary'>[]): readonly Suggestion[] {
+    return named.map(({ name, summary }) => ({ word: name, description: summary }));
+}
+
+export function suggestedWords({ typedWords, commands, ...available }: SuggestedWordsParams): readonly Suggestion[] {
     const finishedWords = typedWords.slice(0, -1);
     const currentWord = typedWords.at(-1) ?? '';
     const { commandName, commandArguments } = splitCommandLine(finishedWords);
@@ -36,15 +57,15 @@ export function suggestedWords({ typedWords, commands, pens }: SuggestedWordsPar
             .map((option) => ({ word: `--${option}` }))
             .filter(({ word }) => !finishedWords.includes(word));
     }
-    if (command === undefined) return commands.map(({ name, summary }) => ({ word: name, description: summary }));
+    if (command === undefined) return suggestedNames(commands);
 
-    const { max, kind } = command.positionals;
-    const isComplete = commandArguments.filter((argument) => !argument.startsWith('-')).length >= max;
-    if (kind === undefined || isComplete) return [];
-    return suggestedPens({ kind, pens }).map(({ name, repo, isRemoved }) => ({
-        word: name,
-        description: isRemoved ? `${repo} (removed)` : repo,
-    }));
+    const { positionals, subcommands } = command;
+    const typedArguments = commandArguments.filter((argument) => !argument.startsWith('-'));
+    if (typedArguments.length >= positionals.max) return [];
+    if (subcommands === undefined) return suggestedArguments({ kind: positionals.kind, ...available });
+    if (typedArguments.length === 0) return suggestedNames(subcommands);
+    const subcommand = subcommands.find(({ name }) => name === typedArguments[0]);
+    return suggestedArguments({ kind: subcommand?.kind, ...available });
 }
 
 export function formatForZsh(suggestions: readonly Suggestion[]): string {

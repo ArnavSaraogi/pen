@@ -13,4 +13,5 @@ export type {
     ParseOptionsParams,
     ParseOptionsResult,
     SplitCommandLineResult,
+    Subcommand,
 } from './types.js';
