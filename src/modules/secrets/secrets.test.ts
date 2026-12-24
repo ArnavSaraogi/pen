@@ -34,6 +34,13 @@ describe('secrets.json', () => {
         expect(() => readSecrets()).toThrow(PenError);
     });
 
+    it("doesn't quote any of a file that isn't valid JSON", () => {
+        mkdirSync(configFolder(), { recursive: true });
+        writeFileSync(secretsFile(), '{ "GH_TOKEN": unquoted-value-789" }');
+        expect(() => readSecrets()).toThrow(PenError);
+        expect(() => readSecrets()).not.toThrow(/unquoted/);
+    });
+
     it('finds the Claude token, the subscription token first', () => {
         expect(findClaudeToken({})).toBeUndefined();
         expect(findClaudeToken({ ANTHROPIC_API_KEY: 'sk-ant-api-1' })).toEqual({
