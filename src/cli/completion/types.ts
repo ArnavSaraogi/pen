@@ -1,11 +1,12 @@
 import type { ParseArgsOptionsConfig } from 'node:util';
-import type { ArgumentKind } from '../arguments/index.js';
+import type { ArgumentKind, Subcommand } from '../arguments/index.js';
 
 export interface CompletableCommand {
     readonly name: string;
     readonly summary: string;
     readonly options?: ParseArgsOptionsConfig;
     readonly positionals: { readonly max: number; readonly kind?: ArgumentKind };
+    readonly subcommands?: readonly Subcommand[];
 }
 
 export interface CompletablePen {
@@ -18,6 +19,7 @@ export interface SuggestedWordsParams {
     readonly typedWords: readonly string[];
     readonly commands: readonly CompletableCommand[];
     readonly pens: readonly CompletablePen[];
+    readonly listSecretNames: () => readonly string[];
 }
 
 export interface Suggestion {
@@ -25,7 +27,6 @@ export interface Suggestion {
     readonly description?: string;
 }
 
-export interface SuggestedPensParams {
-    readonly kind: ArgumentKind;
-    readonly pens: readonly CompletablePen[];
+export interface SuggestedArgumentsParams extends Pick<SuggestedWordsParams, 'pens' | 'listSecretNames'> {
+    readonly kind: ArgumentKind | undefined;
 }

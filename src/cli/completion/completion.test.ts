@@ -8,7 +8,12 @@ const PENS = [
 ];
 
 function suggest(...words: string[]): string[] {
-    return suggestedWords({ typedWords: words, commands: COMMANDS, pens: PENS }).map(({ word }) => word);
+    return suggestedWords({
+        typedWords: words,
+        commands: COMMANDS,
+        pens: PENS,
+        listSecretNames: () => ['STRIPE_API_KEY'],
+    }).map(({ word }) => word);
 }
 
 describe('suggested words', () => {
@@ -24,6 +29,14 @@ describe('suggested words', () => {
         expect(suggest('stop', '')).toEqual(['add-tests']);
         expect(suggest('resume', '')).toEqual(['add-tests', 'old-idea']);
         expect(suggest('rm', '--force', 'old')).toEqual(['add-tests', 'old-idea']);
+    });
+
+    it('are the subcommands, then the secrets one takes', () => {
+        expect(suggest('secrets', '')).toEqual(['set', 'rm', 'ls']);
+        expect(suggest('secrets', 'set', '')).toEqual(['STRIPE_API_KEY']);
+        expect(suggest('secrets', 'rm', '')).toEqual(['STRIPE_API_KEY']);
+        expect(suggest('secrets', 'ls', '')).toEqual([]);
+        expect(suggest('secrets', 'rm', 'STRIPE_API_KEY', '')).toEqual([]);
     });
 
     it("are the command's options after a dash, without the ones already typed", () => {

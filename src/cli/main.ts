@@ -13,6 +13,7 @@ import { printMessage, printResult } from './terminal/index.js';
 import { findErrorHint } from '../modules/error-hints/index.js';
 import { hasClone, listPenRecords } from '../modules/pen-records/index.js';
 import { KEEP_DAYS, purgeUnusedPensOnceADay } from '../modules/purge-unused-pens/index.js';
+import { listSecretNames } from '../modules/secrets/index.js';
 import { ExitCode, PenError, UsageError, errorMessage } from '../platform/errors/index.js';
 import { setLogCommandLine, writeLogEntry } from '../platform/log/index.js';
 import { Verbosity, setVerbosity } from '../platform/verbosity/index.js';
@@ -65,7 +66,12 @@ async function runCommandLine({ argv, commands }: RunPenParams): Promise<number>
     }
 
     if (commandName === COMPLETE_COMMAND) {
-        const suggestions = suggestedWords({ typedWords: commandArguments, commands, pens: listCompletablePens() });
+        const suggestions = suggestedWords({
+            typedWords: commandArguments,
+            commands,
+            pens: listCompletablePens(),
+            listSecretNames,
+        });
         printResult(formatForZsh(suggestions));
         return ExitCode.Success;
     }
